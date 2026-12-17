@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waylot — подача объявления</title>
+<!-- Вёрстка по Figma App-Waylot, Ad Posting: форма 5.16 (заполненная) и экран успеха 5.31. Иконки и иллюстрация — из макета (ic/, success.webp).
+     Товар — белые кеды из мока десктопа. Петля: фото уже загружены → цена → название → цвет, размер, состояние →
+     описание → прокрутка вниз → Post Listing → загрузка → шторка Success. -->
+<style>
+  @font-face{font-family:Roboto;src:url(../onb/roboto-latin.woff2) format("woff2");font-weight:100 900}
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+  .ph{position:absolute;left:50%;top:50%;width:412px;height:917px;border-radius:50px;overflow:hidden;background:#fff;
+      font-family:Roboto,system-ui,sans-serif;color:#1C1D20;-webkit-font-smoothing:antialiased;
+      box-shadow:0 0 0 11px #111, 0 0 0 12.5px #3a3a3a, 0 30px 60px rgba(20,40,70,.22);
+      transform:translate(-50%,-50%) scale(var(--k,1))}
+  .stage{transition:opacity .45s}.stage.off{opacity:0}
+  img.i{display:block}
+  .status{position:absolute;left:0;top:0;width:412px;z-index:30}
+  .bar{position:absolute;left:0;right:0;top:48px;height:56px;background:#fff;z-index:20;display:flex;align-items:center;padding:0 16px;gap:24px}
+  .bar b{flex:1;font-size:20px;line-height:28px;font-weight:600}
+  .bar span{font-size:18px;line-height:22px;color:#2A90D9}
+
+  .view{position:absolute;left:0;right:0;top:104px;bottom:0;overflow:hidden}
+  .form{padding:0 16px 150px;display:flex;flex-direction:column;will-change:transform}
+  .photos{display:flex;gap:8px;margin-right:-16px}
+  .tile{flex:none;width:160px;height:152px;border-radius:16px;overflow:hidden;position:relative;background:#F5F5F6}
+  .tile img.ph-i{width:100%;height:100%;object-fit:cover;display:block}
+  .tile .acts{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
+  .tile .acts span{width:32px;height:32px;border-radius:100px;background:#fff;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 .5px rgba(0,0,0,.04)) drop-shadow(0 .5px .75px rgba(0,0,0,.19))}
+  .tile.add{display:flex;align-items:center;justify-content:center}
+  .cap{font-size:14px;line-height:18px;color:#7D7E81;margin-top:6px}
+  h2{margin:28px 0 12px;font-size:20px;line-height:28px;font-weight:600}
+  h2.info{font-size:24px;line-height:30px;color:#7D7E81;margin-top:28px;margin-bottom:4px}
+  .lbl{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px;font-size:16px;line-height:22px;font-weight:500}
+  .lbl a{font-size:15px;color:#2A90D9;font-weight:400;display:flex;align-items:center}
+  .in{min-height:60px;border-radius:20px;background:#F5F5F6;display:flex;align-items:center;padding:10px 16px;box-sizing:border-box;
+      font-size:16px;line-height:22px;color:#7D7E81;border:1px solid transparent;transition:border-color .2s}
+  .in.v{color:#1C1D20}
+  .in.f{border-color:#2A90D9}
+  .in.ta{min-height:120px;align-items:flex-start}
+  .caret{display:inline-block;width:1.5px;height:20px;background:#2A90D9;margin-left:1px;vertical-align:-4px;animation:cb 1s steps(1) infinite}
+  @keyframes cb{50%{opacity:0}}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:flex;align-items:center;gap:4px;height:36px;padding:0 12px;border-radius:100px;background:#F5F5F6;font-size:15px;line-height:20px;
+        transition:background .25s,color .25s}
+  .chip .x{display:none}
+  .chip.on{background:#2A90D9;color:#fff;font-weight:600}
+  .chip.on .x{display:block}
+  .sw{display:flex;justify-content:space-between;align-items:center;font-size:16px;line-height:22px;padding:8px 0}
+  .tg{width:52px;height:32px;border-radius:16px;background:#C9C9CD;position:relative;flex:none}
+  .tg::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff}
+  .tg.on{background:#2A90D9}.tg.on::after{left:24px}
+  .tg.dis{background:#A6D2F2}
+  .note{font-size:14px;line-height:18px;color:#7D7E81;margin-top:-4px}
+  .bb{position:absolute;left:0;right:0;bottom:0;padding:8px 16px 48px;background:#fff;z-index:20}
+  .btn{height:56px;border-radius:20px;background:#2A90D9;color:#fff;font-size:18px;line-height:22px;display:flex;align-items:center;justify-content:center;gap:10px}
+  .spin{width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;animation:rot .7s linear infinite;display:none}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  /* успех (5.31): затемнение поверх всего, включая статус-бар */
+  .shade{position:absolute;inset:0;background:#000;opacity:0;z-index:31;pointer-events:none;transition:opacity .3s}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;z-index:32;padding:24px 16px 48px;
+         transform:translateY(100%);transition:transform .45s cubic-bezier(.32,.72,0,1);text-align:center}
+  .sheet.on{transform:none}
+  .sheet img{width:140px;height:140px;margin:6px auto 0;display:block}
+  .sheet b{display:block;font-size:20px;line-height:28px;font-weight:600;margin-top:20px}
+  .sheet p{margin:4px 0 0;font-size:16px;line-height:22px;color:#7D7E81}
+  .sheet .btn{margin-top:32px}
+  .sheet .btn.g{background:#ECECED;color:#1C1D20;margin-top:16px}
+  /* My Listings, 7.01 */
+  .scr{position:absolute;inset:0;background:#fff;z-index:25;display:none}
+  .scr.on{display:block}
+  .ml .top{position:absolute;left:0;right:0;top:48px;height:56px;padding:0 20px;display:flex;align-items:center;font-size:20px;line-height:28px;font-weight:600;letter-spacing:.4px}
+  .tabs{position:absolute;left:0;right:0;top:104px;height:44px;display:flex;border-bottom:1px solid #DADADB;box-sizing:border-box}
+  .tabs span{padding:0 16px;display:flex;align-items:center;font-size:20px;line-height:28px;font-weight:600;color:#7D7E81}
+  .tabs span.a{color:#1C1D20;box-shadow:inset 0 -2px #2A90D9}
+  .list{position:absolute;left:0;right:0;top:148px;bottom:0;background:#F5F5F6;padding:16px;display:flex;flex-direction:column;gap:16px}
+  .card{background:#fff;border-radius:16px;padding:8px;display:flex;gap:8px;align-items:center}
+  .card>img{width:112px;height:112px;border-radius:10px;object-fit:cover;flex:none}
+  .card .inf{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+  .card .d{font-size:15px;line-height:20px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card .pr{font-size:20px;line-height:28px;font-weight:600}
+  .card .pr.free{color:#00B064}
+  .badge{align-self:flex-start;display:flex;gap:4px;align-items:center;background:#E4F4FE;opacity:.8;padding:2px 8px;border-radius:100px;font-size:14px;line-height:18px;color:#4295F6;margin:2px 0}
+  .st{display:flex;gap:8px;font-size:14px;line-height:18px;color:#7D7E81}.st span{display:flex;gap:4px;align-items:center}
+  .card .dt{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none}
+  .mlbb{position:absolute;left:0;right:0;bottom:72px;padding:8px 16px 32px}
+  .nav{position:absolute;left:0;right:0;bottom:0;height:72px;background:#fff;border-top:1px solid #DADADB;display:flex;padding:0 8px;box-sizing:border-box}
+  .nav div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 12px;font-size:12px;line-height:18px;color:#4C4D50;position:relative}
+  .nav div i{width:28px;height:28px;display:flex;align-items:center;justify-content:center}
+  .nav div.a{color:#2A90D9;font-weight:600;line-height:14px;padding-top:6px}
+  .nav .bd{position:absolute;left:calc(50% + 6px);top:4px;width:8px;height:8px;border-radius:50%;background:#FF3129;border:2px solid #fff}
+  /* своё объявление на модерации, 7.11 */
+  .lp{transform:translateX(100%);transition:transform .45s cubic-bezier(.32,.72,0,1);z-index:26;overflow:hidden}
+  .lp.go{transform:none}
+  .lpc{will-change:transform}
+  .lp .photo{position:absolute;left:0;top:48px;width:412px;height:360px;border-radius:20px 20px 0 0;overflow:hidden}
+  .lp .photo img{width:100%;height:100%;object-fit:cover}
+  .lp .cnt{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(255,255,255,.8);padding:2px 8px;border-radius:100px;font-size:15px;line-height:20px}
+  .lp .tb{position:absolute;left:0;right:0;top:52px;height:56px;padding:0 8px;display:flex;justify-content:space-between;align-items:center;opacity:.8}
+  .lp .tb span{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+  .lp .tb b{width:40px;height:40px;border-radius:40px;background:#fff;display:flex;align-items:center;justify-content:center}
+  .lp .dots{position:absolute;left:0;right:0;top:408px;height:12px;display:flex;gap:4px;align-items:center;justify-content:center}
+  .lp .dots i{width:4px;height:4px;border-radius:50%;background:#7D7E81}.lp .dots i:first-child{background:#2A90D9}.lp .dots i:last-child{width:3px;height:3px}
+  .lp .body{position:absolute;left:0;right:0;top:420px;padding:8px 16px;display:flex;flex-direction:column;gap:8px}
+  .note2{background:#E4F4FE;border-radius:16px;padding:14px 12px;display:flex;gap:8px;font-size:15px;line-height:20px;letter-spacing:.15px}
+  .lp .t{font-size:18px;line-height:22px}
+  .lp .p{font-size:28px;line-height:36px;font-weight:700}
+  .lp .loc{display:flex;align-items:center;font-size:15px;line-height:20px;color:#2A90D9;margin-top:8px}
+  .lp .map{width:380px;height:80px;border-radius:20px;overflow:hidden;position:relative}
+  .lp .map img{position:absolute;left:-16px;top:-24px;width:448px}
+  .lp h3{margin:16px 0 4px;font-size:24px;line-height:30px;font-weight:700}
+  .lp .tx{font-size:16px;line-height:22px}
+  .lp .kv{font-size:16px;line-height:22px;color:#7D7E81}.lp .kv b{font-weight:400;color:#1C1D20}
+  .lpbb{position:absolute;left:0;right:0;bottom:0;background:#fff;padding:8px 16px 32px;z-index:2}
+  .tap{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(40,40,40,.28);
+       opacity:0;transform:scale(.6);z-index:40;pointer-events:none}
+</style></head>
+<body>
+<div class="ph stage off" id="ph">
+  <img class="status" src="../onb/h-status.webp" alt="">
+  <div class="bar"><img class="i" src="ic/back.svg" width="24" height="24" alt=""><b>New Listing</b><span>Save and Exit</span></div>
+
+  <div class="view"><div class="form" id="form">
+    <div class="photos">
+      <div class="tile"><img class="ph-i" src="r-sneakers.webp" alt=""><div class="acts">
+        <span><img class="i" src="ic/edit.svg" width="13.3" height="12.7" alt=""></span>
+        <span><img class="i" src="ic/xdark.svg" width="16" height="16" alt=""></span></div></div>
+      <div class="tile"><img class="ph-i" src="r-sneakers.webp" style="transform:scale(1.7);object-position:30% 70%" alt=""><div class="acts">
+        <span><img class="i" src="ic/edit.svg" width="13.3" height="12.7" alt=""></span>
+        <span><img class="i" src="ic/xdark.svg" width="16" height="16" alt=""></span></div></div>
+      <div class="tile add"><img class="i" src="ic/camera.svg" width="32" height="32" alt=""></div>
+    </div>
+    <div class="cap">Add up to 10 photos. Tap and drag to reorder.</div>
+
+    <h2>Category</h2>
+    <div class="in v">Shoes • Sneakers</div>
+    <h2>Price</h2>
+    <div class="in v" id="price">€</div>
+    <h2>Title</h2>
+    <div class="in" id="title">Type here</div>
+
+    <h2 class="info">Info</h2>
+    <div class="lbl">Color *<a>more <img class="i" src="ic/chev.svg" width="16" height="16" alt=""></a></div>
+    <div class="chips" id="colors"></div>
+    <div class="lbl">Size (EU) *</div>
+    <div class="chips" id="sizes"></div>
+    <div class="lbl">Condition *</div>
+    <div class="chips" id="conds"></div>
+
+    <h2>Description</h2>
+    <div class="in ta" id="desc">Type here</div>
+    <h2>Meetup Location</h2>
+    <div class="in v">Rue de la Liberté 42, Differdange, Luxembourg</div>
+    <div class="sw" style="margin-top:20px">Auto-Republish <span class="tg on"></span></div>
+    <div class="note">We’ll repost your listing after it expires. It’s free, and you can change this anytime.</div>
+    <h2>Contact Methods</h2>
+    <div class="sw">Waylot Chat <span class="tg on dis"></span></div>
+    <div class="sw">Phone Call <span class="tg" id="phone"></span></div>
+  </div></div>
+  <div class="bb"><div class="btn" id="post"><span id="plbl">Post Listing</span><i class="spin" id="spin"></i></div></div>
+
+  <div class="shade" id="shade"></div>
+  <div class="sheet" id="sheet">
+    <img src="success.webp" alt="">
+    <b>Success!</b>
+    <p>We’ve started reviewing your listing<br>and will publish it as soon as possible.</p>
+    <div class="btn">Create New Listing</div>
+    <div class="btn g" id="back">Back to My Listings</div>
+  </div>
+  <div class="scr ml" id="ml">
+    <div class="top">My Listings</div>
+    <div class="tabs"><span class="a">Active • 6</span><span>Archived • 234</span><span>Drafts</span></div>
+    <div class="list">
+      <div class="card" id="mine"><img src="r-sneakers.webp" alt=""><div class="inf">
+        <div class="d">White leather sneakers, size 42</div><div class="pr">€45</div>
+        <div class="badge"><img class="i" src="ic/rotate.svg" width="16" height="16" alt="">Pending Review</div>
+        <div class="st"><span><img class="i" src="ic/eye.svg" width="16" height="16" alt="">0</span><span><img class="i" src="ic/heart16.svg" width="16" height="16" alt="">0</span></div>
+      </div><div class="dt"><img class="i" src="ic/dots.svg" width="24" height="24" alt=""></div></div>
+      <div class="card"><img src="p-sofa.webp" alt=""><div class="inf">
+        <div class="d">Sofa — good condition well-maintained</div><div class="pr">€180</div>
+        <div class="st"><span><img class="i" src="ic/eye.svg" width="16" height="16" alt="">342</span><span><img class="i" src="ic/heart16.svg" width="16" height="16" alt="">18</span></div>
+      </div><div class="dt"><img class="i" src="ic/dots.svg" width="24" height="24" alt=""></div></div>
+      <div class="card"><img src="p-mug.webp" alt=""><div class="inf">
+        <div class="d">Used metal mug – durable, classic, with holes</div><div class="pr free">Free</div>
+        <div class="st"><span><img class="i" src="ic/eye.svg" width="16" height="16" alt="">96</span><span><img class="i" src="ic/heart16.svg" width="16" height="16" alt="">4</span></div>
+      </div><div class="dt"><img class="i" src="ic/dots.svg" width="24" height="24" alt=""></div></div>
+      <div class="card"><img src="p-kids.webp" alt=""><div class="inf">
+        <div class="d">Gently used kids' clothes, size 98 (2–3 years). Clean, no stains or damage.</div><div class="pr">€20</div>
+        <div class="st"><span><img class="i" src="ic/eye.svg" width="16" height="16" alt="">127</span><span><img class="i" src="ic/heart16.svg" width="16" height="16" alt="">9</span></div>
+      </div><div class="dt"><img class="i" src="ic/dots.svg" width="24" height="24" alt=""></div></div>
+    </div>
+    <div class="mlbb"><div class="btn">Create Listing</div></div>
+    <div class="nav">
+      <div><i><img class="i" src="ic/n-home.svg" width="24" height="24" alt=""></i>Home</div>
+      <div><i><img class="i" src="ic/n-fav.svg" width="24" height="24" alt=""></i>Favourites</div>
+      <div class="a"><i><img class="i" src="ic/n-sell.svg" width="28" height="28" alt=""></i>Sell</div>
+      <div><i><img class="i" src="ic/n-chat.svg" width="24" height="24" alt=""></i><span class="bd"></span>Chat</div>
+      <div><i><img class="i" src="ic/n-prof.svg" width="24" height="24" alt=""></i>Profile</div>
+    </div>
+  </div>
+
+  <div class="scr lp" id="lp"><div class="lpc" id="lpc">
+    <div class="photo"><img src="r-sneakers.webp" alt=""><span class="cnt">1/2</span></div>
+    <div class="dots"><i></i><i></i></div>
+    <div class="body">
+      <div class="note2"><img class="i" src="ic/info.svg" width="20" height="20" alt="" style="flex:none">Listing is under review. Other users will see it once it’s approved.</div>
+      <div class="t">White leather sneakers, size 42</div>
+      <div class="p">€45</div>
+      <div class="loc"><img class="i" src="ic/geo16.svg" width="16" height="16" alt="">&nbsp;LU-Differdange, Rue de la Liberté<img class="i" src="ic/chevr.svg" width="16" height="16" alt=""></div>
+      <div class="map"><img src="map.webp" alt=""></div>
+      <h3>Description</h3>
+      <div class="tx">Worn about ten times. The leather is soft, no cracks, soles barely worn. Original laces plus a spare pair.</div>
+      <h3>Info</h3>
+      <div class="kv">Color: <b>White</b></div>
+      <div class="kv">Size (EU): <b>42</b></div>
+      <div class="kv">Condition: <b>Like new</b></div>
+    </div>
+  </div>
+    <div class="tb"><span><b><img class="i" src="ic/back24.svg" width="24" height="24" alt=""></b></span><span style="margin-left:auto"><b><img class="i" src="ic/share.svg" width="24" height="24" alt=""></b></span><span><b><img class="i" src="ic/pen24.svg" width="24" height="24" alt=""></b></span></div>
+    <div class="lpbb"><div class="btn">Unpublish</div></div>
+  </div>
+  <div class="tap" id="tap"></div>
+</div>
+<script>
+const ph = document.getElementById('ph'), $ = id => document.getElementById(id);
+let K = 1;
+function fit(){ K = Math.min(1, innerHeight * .72 / 941, (innerWidth - 40) / 436); ph.style.setProperty('--k', K.toFixed(4)); }
+fit(); addEventListener('resize', fit);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const EASE = 'cubic-bezier(.32,.72,0,1)';
+
+const COLORS = ['black','white','gray','brown','red','pink','orange','yellow'];
+$('colors').innerHTML = COLORS.map(c => `<span class="chip" data-v="${c}"><img class="i" src="ic/c-${c}.svg" width="16" height="16" alt="">${c[0].toUpperCase() + c.slice(1)}<img class="i x" src="ic/xw.svg" width="16" height="16" alt=""></span>`).join('');
+const chipRow = (id, vals) => $(id).innerHTML = vals.map(v => `<span class="chip" data-v="${v}">${v}<img class="i x" src="ic/xw.svg" width="16" height="16" alt=""></span>`).join('');
+chipRow('sizes', ['40', '41', '42', '43', '44', '45']);
+chipRow('conds', ['New', 'Like new', 'Good', 'Fair']);
+
+/* центр элемента в координатах телефона */
+function at(el){ const r = el.getBoundingClientRect(), p = ph.getBoundingClientRect(); return [(r.left + r.width / 2 - p.left) / K, (r.top + r.height / 2 - p.top) / K]; }
+async function tap(el){
+  const [x, y] = at(el), t = $('tap'); t.style.left = x + 'px'; t.style.top = y + 'px';
+  t.animate([{opacity:0, transform:'scale(.6)'}, {opacity:1, transform:'scale(1)', offset:.35}, {opacity:0, transform:'scale(1.15)'}], {duration:520, easing:'ease-out'});
+  await wait(170);
+}
+let scrollY = 0;
+/* палец тянет форму вверх */
+async function scrollTo(y, ms = 900){
+  const t = $('tap'), d = y - scrollY, fy = 700;
+  t.animate([{left:'300px', top:fy+'px', opacity:0, transform:'scale(.8)'}, {left:'300px', top:fy+'px', opacity:1, transform:'scale(1)', offset:.12},
+             {left:'300px', top:(fy - Math.min(d, 380))+'px', opacity:1, transform:'scale(1)', offset:.75}, {left:'300px', top:(fy - Math.min(d, 380))+'px', opacity:0}],
+            {duration:ms, easing:'ease-in-out'});
+  await wait(ms * .1);
+  await $('form').animate([{transform:`translateY(${-scrollY}px)`}, {transform:`translateY(${-y}px)`}], {duration:ms * .9, easing:'cubic-bezier(.45,.05,.2,1)', fill:'forwards'}).finished;
+  scrollY = y;
+}
+async function type(el, txt, speed = 55, prefix = ''){
+  el.classList.add('f', 'v');
+  for(let i = 0; i <= txt.length; i++){ el.innerHTML = prefix + txt.slice(0, i) + '<span class="caret"></span>'; await wait(txt[i-1] === ' ' ? speed + 8 : speed); }
+  await wait(300);
+  el.textContent = prefix + txt; el.classList.remove('f');
+}
+const pick = (row, v) => $(row).querySelector(`[data-v="${v}"]`);
+const offset = el => at(el)[1] - 104 + scrollY;   // положение блока в форме
+
+function reset(){
+  $('form').getAnimations().forEach(a => a.cancel()); scrollY = 0;
+  $('price').textContent = '€';
+  $('title').textContent = 'Type here'; $('title').classList.remove('v');
+  $('desc').textContent = 'Type here'; $('desc').classList.remove('v');
+  document.querySelectorAll('.chip.on').forEach(c => c.classList.remove('on'));
+  $('ml').classList.remove('on'); $('lp').classList.remove('on', 'go'); $('lpc').getAnimations().forEach(a => a.cancel());
+  $('spin').style.display = 'none'; $('plbl').style.display = ''; $('shade').style.opacity = 0; $('sheet').classList.remove('on');
+}
+async function play(){
+  reset();
+  ph.classList.remove('off'); await wait(1300);
+  /* 1. цена и название */
+  await tap($('price')); await type($('price'), '45', 70, '€ ');
+  await wait(250);
+  await tap($('title')); await type($('title'), 'White leather sneakers, size 42', 22);
+  await wait(500);
+  /* 2. характеристики */
+  await scrollTo(offset($('colors')) - 210);
+  await wait(300);
+  for(const [row, v] of [['colors', 'white'], ['sizes', '42'], ['conds', 'Like new']]){
+    const c = pick(row, v); await tap(c); c.classList.add('on'); await wait(450);
+  }
+  await wait(300);
+  /* 3. описание */
+  await scrollTo(offset($('desc')) - 180);
+  await wait(250);
+  await tap($('desc'));
+  await type($('desc'), 'Worn about ten times. The leather is soft, no cracks, soles barely worn. Original laces plus a spare pair.', 10);
+  await wait(400);
+  /* 4. вниз и публикация */
+  const max = $('form').scrollHeight - (917 - 104 - 112);
+  await scrollTo(max, 800);
+  await wait(500);
+  await tap($('post'));
+  $('plbl').style.display = 'none'; $('spin').style.display = 'block';
+  await wait(1200);
+  $('shade').style.opacity = .4; $('sheet').classList.add('on');
+  await wait(1800);
+  /* 5. Back to My Listings → наша карточка первой, на модерации */
+  await tap($('back'));
+  $('ml').classList.add('on');
+  $('shade').style.opacity = 0; $('sheet').classList.remove('on');
+  await wait(1500);
+  /* 6. тап по карточке → своё объявление */
+  await tap($('mine'));
+  $('lp').classList.add('on'); $('lp').offsetWidth; $('lp').classList.add('go');
+  await wait(1800);
+  await $('lpc').animate([{transform:'none'}, {transform:'translateY(-220px)'}], {duration:1100, easing:'cubic-bezier(.45,.05,.2,1)', fill:'forwards'}).finished;
+  await wait(2200);
+  ph.classList.add('off'); await wait(500);
+  play();
+}
+Promise.all([...document.images].map(i => i.decode().catch(() => {}))).then(play);
+</script>
+</body></html>

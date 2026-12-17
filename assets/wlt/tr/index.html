@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waylot — переводы: карточка → чат</title>
+<!-- Вёрстка по Figma App-Waylot: карточка товара 6.01-2 (переключатель языка описания), чат 10.03-1 / 10.16 / 10.22
+     (шапка с иконкой перевода, плашка «You can write in any language», шторка «Translate this chat»).
+     Товар — сумка из мока десктопа (r-bag). Петля:
+     карточка EN → тап RU (описание переводится) → Chat → пишу по-русски → ответ по-английски →
+     иконка перевода → включаю «Translate this chat» → ответ переводится → ещё одно моё по-русски → ответ уже по-русски. -->
+<style>
+  /* размеры, шрифты и цвета — из Figma (get_design_context 6.01-2 и 10.22), иконки — SVG из макета (ic/) */
+  @font-face{font-family:Roboto;src:url(../onb/roboto-latin.woff2) format("woff2");font-weight:100 900}
+  @font-face{font-family:Roboto;src:url(../onb/roboto-cyrillic.woff2) format("woff2");font-weight:100 900;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+  .ph{position:absolute;left:50%;top:50%;width:412px;height:917px;border-radius:50px;overflow:hidden;background:#fff;
+      font-family:Roboto,system-ui,sans-serif;color:#1C1D20;font-weight:400;-webkit-font-smoothing:antialiased;
+      box-shadow:0 0 0 11px #111, 0 0 0 12.5px #3a3a3a, 0 30px 60px rgba(20,40,70,.22);
+      transform:translate(-50%,-50%) scale(var(--k,1))}
+  .stage{transition:opacity .45s}.stage.off{opacity:0}
+  .status{position:absolute;left:0;top:0;width:412px;z-index:30}
+  .scr{position:absolute;inset:0;background:#fff;will-change:transform}
+  img.i{display:block}
+
+  /* ── карточка товара (6.01-2) ── */
+  #item .photo{position:absolute;left:0;top:48px;width:412px;height:360px;object-fit:cover}
+  .rb{position:absolute;top:52px;width:40px;height:40px;border-radius:40px;background:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center}
+  .pdots{position:absolute;left:0;right:0;top:412px;display:flex;justify-content:center;gap:4px}
+  .pdots i{width:4px;height:4px;border-radius:50%;background:#7D7E81}.pdots i:first-child{background:#2A90D9}
+  .ib{position:absolute;left:16px;right:16px}
+  .ttl{top:428px;font-size:18px;line-height:22px}
+  .prc{top:458px;font-size:28px;line-height:36px;font-weight:700}
+  .loc{position:absolute;left:0;top:502px;width:412px}
+  .dh{top:666px;display:flex;justify-content:space-between;align-items:center}
+  .dh b{font-size:24px;line-height:30px;font-weight:700}
+  .seg{display:flex;gap:4px;background:#ECECED;border-radius:16px;height:36px;overflow:hidden}
+  .seg span{display:flex;align-items:center;gap:8px;padding:0 16px;border-radius:16px;font-size:14px;color:#7D7E81;
+            border:1px solid transparent;transition:background .25s,border-color .25s,color .25s}
+  .seg span.on{background:#fff;border-color:#2A90D9;color:#2A90D9;font-size:15px}
+  .spin{width:16px;height:16px;display:none;animation:rot .8s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .desc{top:714px;font-size:16px;line-height:22px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .more{top:782px;font-size:15px;line-height:20px;color:#2A90D9;font-weight:500}
+  .bbar{position:absolute;left:16px;right:16px;top:829px;height:56px;border-radius:20px;background:#2A90D9;color:#fff;
+        font-size:18px;letter-spacing:-.54px;display:flex;align-items:center;justify-content:center}
+
+  /* ── чат (10.22) ── */
+  #chat{transform:translateX(100%);z-index:5}
+  .bar{position:absolute;left:0;right:0;top:48px;height:56px;display:flex;align-items:center;padding:0 8px}
+  .bar .btn{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+  .bar b{flex:1;padding:0 12px;font-size:20px;line-height:28px;font-weight:600;letter-spacing:.2px}
+  .lst{position:absolute;left:0;top:104px;width:412px;box-sizing:border-box;display:flex;gap:8px;padding:8px}
+  .lst .pv{width:112px;height:112px;border-radius:10px;object-fit:cover;flex:none}
+  .lst .inf{display:flex;flex-direction:column;gap:4px}
+  .lst .t{font-size:15px;line-height:20px;letter-spacing:.15px}
+  .lst .p{font-size:20px;line-height:28px;font-weight:600;letter-spacing:.2px}
+  .lst .l{font-size:14px;line-height:18px;color:#7D7E81;letter-spacing:.14px;display:flex;align-items:center;gap:4px;padding:4px 0}
+  .div{position:absolute;left:0;right:0;top:231px;height:1px;background:#DADADB}
+  .msgs{position:absolute;left:0;right:0;top:232px;bottom:81px;overflow:hidden;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+  .note{background:#E3F2FC;border-radius:16px;padding:12px 16px;display:flex;gap:8px;font-size:14px;line-height:18px}
+  .day{align-self:center;font-size:14px;line-height:18px;color:#7D7E81;padding:8px 10px;letter-spacing:.14px}
+  .m{max-width:309px;box-sizing:border-box;padding:8px 12px;border-radius:16px;display:flex;flex-direction:column}
+  .m .tx{font-size:16px;line-height:22px;letter-spacing:.16px}
+  .m .tm{font-size:12px;line-height:18px;opacity:.7;align-self:flex-end}
+  .m.out{align-self:flex-end;background:#2A90D9;color:#fff;border-bottom-right-radius:0}
+  .m.in{align-self:flex-start;background:#F5F5F6;border-bottom-left-radius:0}
+  .who{font-size:14px;line-height:18px;color:#4C4D50;margin-bottom:-4px}
+  .typing{align-self:flex-start;background:#F5F5F6;border-radius:16px 16px 16px 0;padding:14px 14px;display:flex;gap:5px}
+  .typing i{width:7px;height:7px;border-radius:50%;background:#A0A0A4;animation:bl 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes bl{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+  .inp{position:absolute;left:0;right:0;bottom:0;border-top:1px solid #DADADB;padding:8px 16px 24px;display:flex;align-items:center;gap:8px;background:#fff}
+  .inp .f{flex:1;height:48px;box-sizing:border-box;border-radius:20px;background:#F5F5F6;display:flex;align-items:center;padding:0 16px;
+          font-size:16px;line-height:22px;color:#7D7E81;white-space:nowrap;overflow:hidden}
+  .inp .f.typed{color:#1C1D20}
+  .inp .send{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+  .caret{display:inline-block;width:1.5px;height:20px;background:#2A90D9;margin-left:1px;animation:cb 1s steps(1) infinite}
+  @keyframes cb{50%{opacity:0}}
+  /* затемнение и шторка — поверх всего, включая статус-бар */
+  .shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:31;transition:opacity .3s}
+  .sheet{position:absolute;left:0;right:0;bottom:0;height:238px;background:#fff;border-radius:24px 24px 0 0;z-index:32;transform:translateY(100%);
+         transition:transform .42s cubic-bezier(.32,.72,0,1);padding:20px 16px;box-sizing:border-box}
+  .sheet h3{margin:0;font-size:20px;line-height:28px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .sw{display:flex;justify-content:space-between;align-items:center;margin-top:30px;font-size:16px;line-height:22px}
+  .tg{width:52px;height:32px;border-radius:16px;background:#C9C9CD;position:relative;transition:background .25s}
+  .tg::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .28s cubic-bezier(.32,.72,0,1)}
+  .tg.on{background:#2A90D9}.tg.on::after{transform:translateX(20px)}
+  .sheet p{font-size:14px;line-height:18px;color:#7D7E81;margin:16px 0 0}
+  .sheet a{display:block;margin-top:10px;font-size:16px;line-height:22px;font-weight:600;color:#2A90D9}
+  .tap{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(40,40,40,.28);
+       opacity:0;transform:scale(.6);z-index:40;pointer-events:none}
+</style></head>
+<body>
+<div class="ph stage off" id="ph">
+  <img class="status" src="../onb/h-status.webp" alt="">
+
+  <div class="scr" id="item">
+    <img class="photo" src="../onb/items/r-bag.webp" alt="Сумка">
+    <span class="rb" style="left:12px"><img class="i" src="ic/back.svg" width="24" height="24" alt=""></span>
+    <span class="rb" style="left:312px"><img class="i" src="ic/share.svg" width="24" height="24" alt=""></span>
+    <span class="rb" style="left:360px"><img class="i" src="ic/heart.svg" width="24" height="24" alt=""></span>
+    <div class="pdots"><i></i><i></i><i></i></div>
+    <div class="ib ttl" id="ttl">Tan leather shoulder bag</div>
+    <div class="ib prc">€65</div>
+    <img class="loc" src="loc.webp" alt="1.3 km | Rue de la Liberté 42, Differdange">
+    <div class="ib dh"><b>Description</b>
+      <div class="seg"><span id="sEN" class="on">EN</span><span id="sRU">RU<img class="spin" id="spin" src="ic/spin.svg" alt=""></span></div>
+    </div>
+    <div class="ib desc" id="desc"></div>
+    <div class="ib more">Show More</div>
+    <div class="bbar">Chat</div>
+  </div>
+
+  <div class="scr" id="chat">
+    <div class="bar">
+      <span class="btn"><img class="i" src="ic/back.svg" width="24" height="24" alt=""></span>
+      <b>Camille</b>
+      <span class="btn"><img class="i" src="ic/translate.svg" width="24" height="24" alt=""></span>
+      <span class="btn"><img class="i" src="ic/dots.svg" width="24" height="24" alt=""></span>
+    </div>
+    <div class="lst"><img class="pv" src="../onb/items/r-bag.webp" alt="">
+      <div class="inf"><div class="t" id="lstT">Tan leather shoulder bag</div><div class="p">€65</div>
+      <div class="l"><img class="i" src="ic/geo.svg" width="16" height="16" alt="">1.3 km | Differdange · Rue de la Liberté</div></div>
+    </div>
+    <div class="div"></div>
+    <div class="msgs" id="msgs">
+      <div class="note"><svg width="18" height="18" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="10" fill="#3C9BE8"/><path d="M12 11v6M12 7.5h.01" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <div>You can write in any language.<br>AI translation is available, and the original text is preserved.</div></div>
+      <div class="day">Today</div>
+    </div>
+    <div class="inp"><div class="f" id="fld">Type here...</div>
+      <span class="send"><img class="i" src="ic/send.svg" width="24" height="24" alt=""></span></div>
+  </div>
+
+  <div class="shade" id="shade"></div>
+  <div class="sheet" id="sheet">
+    <h3>Translate <svg width="22" height="22" viewBox="0 0 24 24" stroke="#1C1D20" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></h3>
+    <div class="sw">Translate this chat <span class="tg" id="tg"></span></div>
+    <p>Messages are automatically translated. There may be small translation mistakes.</p>
+    <a>Translation settings</a>
+  </div>
+  <div class="tap" id="tap"></div>
+</div>
+<script>
+const ph = document.getElementById('ph'), $ = id => document.getElementById(id);
+function fit(){ ph.style.setProperty('--k', Math.min(1, innerHeight * .72 / 941, (innerWidth - 40) / 436).toFixed(4)); }
+fit(); addEventListener('resize', fit);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const EASE = 'cubic-bezier(.32,.72,0,1)';
+const T = s => new Date().toTimeString().slice(0, 5);
+async function tap(x, y){
+  const t = $('tap'); t.style.left = x + 'px'; t.style.top = y + 'px';
+  t.animate([{opacity:0, transform:'scale(.6)'}, {opacity:1, transform:'scale(1)', offset:.35}, {opacity:0, transform:'scale(1.15)'}],
+            {duration:520, easing:'ease-out'});
+  await wait(170);
+}
+function pop(el){ el.animate([{opacity:0, transform:'translateY(10px) scale(.97)'}, {opacity:1, transform:'none'}], {duration:320, easing:EASE}); }
+function add(html){ const d = document.createElement('div'); d.innerHTML = html.trim(); const el = d.firstChild; $('msgs').appendChild(el); pop(el); return el; }
+const out = txt => add(`<div class="m out"><div class="tx">${txt}</div><div class="tm">12:41</div></div>`);
+/* перевод: старый текст растворяется, новый набирается заново. Бабл держит прежний размер как минимум, чтобы не схлопывался */
+async function retype(el, from, to, ms){
+  const box = el.closest('.m');
+  if(box){ box.style.minWidth = box.offsetWidth + 'px'; box.style.minHeight = box.offsetHeight + 'px'; box.style.boxSizing = 'border-box'; }
+  await el.animate([{opacity:1}, {opacity:0}], {duration:220, easing:'ease-in', fill:'forwards'}).finished;
+  el.textContent = ''; el.getAnimations().forEach(a => a.cancel());
+  const t0 = performance.now();
+  await new Promise(done => (function step(now){
+    const k = Math.min(1, (now - t0) / ms);
+    el.textContent = to.slice(0, Math.round(to.length * k));
+    k < 1 ? requestAnimationFrame(step) : done();
+  })(t0));
+  if(box){ box.style.minWidth = box.style.minHeight = ''; }
+}
+/* входящее сообщение */
+function inc(txt){
+  return add(`<div class="m in"><div class="tx">${txt}</div><div class="tm">12:42</div></div>`).querySelector('.tx');
+}
+const EN = {t:'Tan leather shoulder bag', d:'Soft tan leather bag with an adjustable strap. Used for one season — no scratches or stains. Fits a phone, a wallet and a small notebook.'};
+const RU = {t:'Сумка на плечо из светлой кожи', d:'Мягкая сумка из светлой кожи с регулируемым ремнём. Носила один сезон — без царапин и пятен. Помещаются телефон, кошелёк и небольшой блокнот.'};
+async function type(txt){
+  const f = $('fld'); f.classList.add('typed');
+  for(let i = 1; i <= txt.length; i++){ f.innerHTML = txt.slice(0, i) + '<span class="caret"></span>'; await wait(txt[i-1] === ' ' ? 70 : 48); }
+  await wait(350);
+  await tap(372, 869);
+  f.classList.remove('typed'); f.textContent = 'Type here...';
+  return out(txt);
+}
+async function typing(ms){ const el = add('<div class="typing"><i></i><i></i><i></i></div>'); await wait(ms); el.remove(); }
+
+function reset(){
+  $('sEN').classList.add('on'); $('sRU').classList.remove('on'); $('spin').style.display = 'none';
+  $('ttl').textContent = EN.t; $('desc').textContent = EN.d;
+  $('chat').getAnimations().forEach(a => a.cancel()); $('item').getAnimations().forEach(a => a.cancel());
+  $('msgs').querySelectorAll('.m,.typing,.who').forEach(e => e.remove());
+  $('tg').classList.remove('on'); $('sheet').style.transform = ''; $('shade').style.opacity = 0;
+  $('fld').textContent = 'Type here...'; $('fld').classList.remove('typed');
+  $('lstT').textContent = 'Tan leather shoulder bag';
+}
+async function play(){
+  reset();
+  ph.classList.remove('off'); await wait(1300);
+  /* 1. карточка: переключаем описание на русский */
+  await tap(370, 681);
+  $('sRU').classList.add('on'); $('sEN').classList.remove('on');
+  $('spin').style.display = 'block';
+  await wait(700);
+  retype($('ttl'), EN.t, RU.t, 600);
+  await retype($('desc'), EN.d, RU.d, 1700);
+  $('spin').style.display = 'none';
+  await wait(2200);
+  /* 2. в чат */
+  $('lstT').textContent = RU.t;   // заголовок в чате — тоже на выбранном языке
+  await tap(206, 857);
+  $('chat').animate([{transform:'translateX(100%)'}, {transform:'none'}], {duration:520, easing:EASE, fill:'forwards'});
+  $('item').animate([{transform:'none'}, {transform:'translateX(-25%)'}], {duration:520, easing:EASE, fill:'forwards'});
+  await wait(1100);
+  /* 3. пишу по-русски */
+  await tap(200, 869);
+  await type('Здравствуйте! Сумка ещё в продаже?');
+  await wait(900);
+  /* 4. ответ по-английски */
+  add('<div class="who">Camille</div>');
+  await typing(1300);
+  const A1 = "Hi! Yes, it's still available. When could you pick it up?";
+  const a1 = inc(A1);
+  await wait(2000);
+  /* 5. включаю перевод чата */
+  await tap(332, 76);
+  $('shade').style.opacity = .35; $('sheet').style.transform = 'none';
+  await wait(900);
+  await tap(370, 765);
+  $('tg').classList.add('on');
+  await wait(700);
+  await tap(380, 707);
+  $('shade').style.opacity = 0; $('sheet').style.transform = '';
+  await wait(450);
+  await retype(a1, A1, 'Здравствуйте! Да, ещё в продаже. Когда сможете забрать?', 1100);
+  await wait(2000);
+  /* 6. ещё одно моё по-русски — ответ приходит уже переведённым */
+  await tap(200, 869);
+  await type('Отлично! Могу завтра после 18:00');
+  await wait(800);
+  await typing(1200);
+  inc('Отлично, до завтра в 18:00!');
+  await wait(3200);
+  ph.classList.add('off'); await wait(500);
+  play();
+}
+Promise.all([...document.images].map(i => i.decode().catch(() => {}))).then(play);
+</script>
+</body></html>

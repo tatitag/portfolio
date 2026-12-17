@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waylot — онбординг → главная</title>
+<!-- Экраны из Figma (App-Waylot → App Prod → Light-Mobile): splash screen&onboarding 1.01–1.04, Main 3.01.
+     Петля: сплэш → слайд 1 → свайп пальцем → слайд 2 → «Next» → слайд 3 → «Get Started» → главная:
+     карточки появляются одна за другой, палец прокручивает ленту. Карточки — товары из мока десктопа.
+     Слайд = картинка + подпись (s1–s3), точки рисуются здесь, кнопка — отдельный слой (Next / Get Started). -->
+<style>
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+  .ph{position:absolute;left:50%;top:50%;width:412px;height:917px;border-radius:50px;overflow:hidden;background:#EDF8FF;
+      box-shadow:0 0 0 11px #111, 0 0 0 12.5px #3a3a3a, 0 30px 60px rgba(20,40,70,.22);
+      transform:translate(-50%,-50%) scale(var(--k,1))}
+  .ph img{display:block;width:412px;-webkit-user-drag:none}
+  .lay{position:absolute;left:0;top:0;width:412px}
+  #status{z-index:5}
+  .pager{position:absolute;left:0;top:48px;width:412px;height:758px;overflow:hidden}
+  .track{display:flex;width:1236px;will-change:transform}
+  .track img{flex:none}
+  .dots{position:absolute;left:0;right:0;top:665px;display:flex;justify-content:center;gap:16px;z-index:3}
+  .dots i{width:10px;height:10px;border-radius:50%;background:#C7E2F7;transition:background .3s}
+  .dots i.on{background:#2A90D9}
+  .btn{position:absolute;left:0;top:806px;width:412px;height:74px;z-index:3}
+  .btn img{position:absolute;inset:0;transition:opacity .25s}
+  /* главная: шапка и навбар из Figma (3.01), лента — карточки WaylotItemCard из данных мока десктопа */
+  @font-face{font-family:Roboto;src:url(roboto-latin.woff2) format("woff2");font-weight:100 900}
+  #home{position:absolute;inset:0;background:#F5F5F6;font-family:Roboto,system-ui,sans-serif}
+  #home .hs{position:absolute;left:0;width:412px;will-change:transform}
+  #home .hb{position:absolute;left:0;top:0;width:412px;height:306px;background:#fff;z-index:2;transform-origin:top;will-change:transform}
+  #home .nav{position:absolute;left:0;bottom:0;width:412px;z-index:2}
+  .feed{position:absolute;left:0;right:0;top:164px;bottom:72px;overflow:hidden}
+  .grid{display:grid;grid-template-columns:194px 194px;gap:12px 8px;padding:8px;will-change:transform;transform:translateY(142px)}
+  .card{height:293px;background:#fff;border-radius:16px;overflow:hidden;position:relative;opacity:0}
+  .card .im{display:block;width:194px;height:171px;object-fit:cover;border-radius:16px}
+  .card .like{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;background:rgba(30,30,32,.45);
+       display:flex;align-items:center;justify-content:center}
+  .card .pg{display:flex;justify-content:center;gap:4px;margin-top:4px}
+  .card .pg i{width:5px;height:5px;border-radius:50%;background:#C8C8CC}.card .pg i:first-child{background:#2A90D9}
+  .card .tx{padding:4px 8px 0}
+  .card .t{font-size:16px;line-height:21px;color:#1C1C1E;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card .p{font-size:21px;line-height:26px;font-weight:700;color:#1C1C1E;margin-top:5px}
+  .card .p.free{color:#2A90D9}
+  .card .l{display:flex;align-items:center;gap:3px;font-size:14px;line-height:18px;color:#9E9EA0;margin-top:7px;white-space:nowrap;overflow:hidden}
+  #home{z-index:6;transform:translateX(100%);will-change:transform}
+  #splash{z-index:7}
+  #dim{position:absolute;inset:0;background:#000;opacity:0;z-index:5;pointer-events:none}
+  .tap{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(40,40,40,.28);
+       opacity:0;transform:scale(.6);z-index:20;pointer-events:none}
+  .stage{transition:opacity .45s}
+  .stage.off{opacity:0}
+</style></head>
+<body>
+<div class="ph stage off" id="ph">
+  <img class="lay" id="status" src="status.webp" alt="">
+  <div class="pager"><div class="track" id="track">
+    <img src="s1.webp" alt="Easy to find, easy to sell"><img src="s2.webp" alt="One app for everyone"><img src="s3.webp" alt="Find items on the map">
+  </div></div>
+  <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+  <div class="btn"><img id="bNext" src="btn-next.webp" alt="Next"><img id="bStart" src="btn-start.webp" alt="Get Started" style="opacity:0"></div>
+  <div id="dim"></div>
+  <div id="home">
+    <!-- шапка полосами: при прокрутке локация и категории уезжают, поиск прилипает под статус-бар, вкладки — под поиск (как 3.01 → 3.02) -->
+    <div class="hb" id="hb"></div>
+    <img class="hs" id="hGeo" src="h-geo.webp" style="top:48px;z-index:3" alt="">
+    <img class="hs" id="hCat" src="h-cat.webp" style="top:168px;z-index:3" alt="">
+    <img class="hs" id="hTabs" src="h-tabs.webp" style="top:262px;z-index:4" alt="">
+    <img class="hs" id="hSearch" src="h-search.webp" style="top:96px;z-index:5" alt="">
+    <img class="hs" src="h-status.webp" style="top:0;z-index:6" alt="Главный экран Waylot">
+    <div class="feed"><div class="grid" id="grid"></div></div>
+    <img class="nav" src="nav.webp" alt="">
+  </div>
+  <img class="lay" id="splash" src="splash.webp" alt="Waylot">
+  <div class="tap" id="tap"></div>
+</div>
+<script>
+/* товары — из моковых данных веб-версии, расстояние — от Differdange (локация в шапке) */
+const ITEMS = [
+  ['sneakers', 'White leather sneakers, size 42', 45, 'Bonnevoie', 49.598, 6.137],
+  ['bag', 'Tan leather shoulder bag', 65, 'Gasperich', 49.585, 6.122],
+  ['turntable', 'Belt-drive turntable', 120, 'Limpertsberg', 49.62, 6.121],
+  ['chair', 'Mid-century armchair, mustard', 140, 'Merl', 49.604, 6.103],
+  ['headphones', 'Wireless over-ear headphones, lilac', 70, 'Strassen', 49.62, 6.073],
+  ['lamp', 'Red mushroom table lamp', 40, 'Hollerich', 49.598, 6.118],
+  ['skates', 'Mint roller skates, size 39', 0, 'Sandweiler', 49.616, 6.218],
+  ['camera', 'Film SLR camera with 50 mm lens', 150, 'Esch-sur-Alzette', 49.495, 5.98],
+  ['guitar', 'Acoustic guitar with gig bag', 130, 'Walferdange', 49.66, 6.132],
+  ['espresso', 'Espresso machine with steam wand', 95, 'Cents', 49.609, 6.17],
+];
+const km = (a, b) => { const R = 6371, r = Math.PI / 180, dLa = (a - 49.524) * r, dLo = (b - 5.891) * r;
+  const h = Math.sin(dLa/2)**2 + Math.cos(49.524*r) * Math.cos(a*r) * Math.sin(dLo/2)**2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const HEART = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const PIN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" stroke="#9E9EA0" stroke-width="1.8"/><circle cx="12" cy="10" r="2.3" stroke="#9E9EA0" stroke-width="1.8"/></svg>';
+document.getElementById('grid').innerHTML = ITEMS.map(([img, t, p, area, la, lo]) => `
+  <div class="card"><img class="im" src="items/r-${img}.webp" alt=""><span class="like">${HEART}</span>
+    <div class="pg"><i></i><i></i></div>
+    <div class="tx"><div class="t">${t}</div><div class="p${p ? '' : ' free'}">${p ? '€' + p : 'Free'}</div>
+    <div class="l">${PIN}${km(la, lo).toFixed(1)} km | ${area}</div></div></div>`).join('');
+const ph = document.getElementById('ph'), $ = id => document.getElementById(id);
+function fit(){ ph.style.setProperty('--k', Math.min(1, innerHeight * .72 / 941, (innerWidth - 40) / 436).toFixed(4)); }
+fit(); addEventListener('resize', fit);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const EASE = 'cubic-bezier(.32,.72,0,1)';
+let page = 0;
+function dots(n){ [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i === n)); }
+function tap(x, y){
+  const t = $('tap'); t.style.left = x + 'px'; t.style.top = y + 'px';
+  t.animate([{opacity:0, transform:'scale(.6)'}, {opacity:1, transform:'scale(1)', offset:.35}, {opacity:0, transform:'scale(1.15)'}],
+            {duration:520, easing:'ease-out'});
+}
+/* листаем на слайд n: лента едет, точки и подпись кнопки меняются */
+function toPage(n, ms = 520){
+  const from = -page * 412, to = -n * 412;
+  $('track').animate([{transform:`translateX(${from}px)`}, {transform:`translateX(${to}px)`}], {duration:ms, easing:EASE, fill:'forwards'});
+  setTimeout(() => dots(n), ms * .35);
+  if(n === 2){ $('bNext').style.opacity = 0; $('bStart').style.opacity = 1; }
+  page = n;
+}
+/* палец тянет слайд влево и отпускает: лента едет одним движением — разгон под пальцем, докат после отпускания */
+async function swipe(){
+  const t = $('tap'), y = 330, x0 = 320, dx = -190, ms = 820;
+  t.style.top = y + 'px';
+  t.animate([{left:x0+'px', opacity:0, transform:'scale(.8)'}, {left:x0+'px', opacity:1, transform:'scale(1)', offset:.12},
+             {left:(x0+dx)+'px', opacity:1, transform:'scale(1)', offset:.5}, {left:(x0+dx-20)+'px', opacity:0, transform:'scale(.9)', offset:.65},
+             {left:(x0+dx-20)+'px', opacity:0}],
+            {duration:ms, easing:'linear'});
+  await wait(ms * .1);
+  $('track').animate([{transform:'translateX(0)'}, {transform:'translateX(-412px)'}],
+                     {duration:ms * .9, easing:'cubic-bezier(.45,.05,.15,1)', fill:'forwards'});
+  setTimeout(() => dots(1), ms * .35);
+  page = 1;
+  await wait(ms * .9);
+}
+function reset(){
+  page = 0; dots(0);
+  $('track').getAnimations().forEach(a => a.cancel());
+  $('home').getAnimations().forEach(a => a.cancel()); $('dim').getAnimations().forEach(a => a.cancel());
+  $('bNext').style.opacity = 1; $('bStart').style.opacity = 0;
+  $('splash').style.transition = 'none'; $('splash').style.opacity = 1;
+  document.querySelectorAll('.card').forEach(c => c.getAnimations().forEach(a => a.cancel()));
+  setScroll(0);
+}
+/* карточки появляются одна за другой */
+function cardsIn(){
+  document.querySelectorAll('.card').forEach((c, i) => c.animate(
+    [{opacity:0, transform:'translateY(18px) scale(.96)'}, {opacity:1, transform:'none'}],
+    {duration:460, delay:i * 130, easing:EASE, fill:'forwards'}));
+}
+/* положение прокрутки y: лента едет на y, шапка сворачивается на первые 142 px */
+function setScroll(y){
+  const c = Math.min(y, 142);
+  $('grid').style.transform = `translateY(${142 - y}px)`;
+  $('hGeo').style.transform = `translateY(${-Math.min(y, 48)}px)`;
+  $('hSearch').style.transform = `translateY(${-Math.min(y, 48)}px)`;
+  $('hCat').style.transform = `translateY(${-c}px)`;
+  $('hTabs').style.transform = `translateY(${-c}px)`;
+  $('hb').style.transform = `scaleY(${(306 - c) / 306})`;
+}
+/* палец тянет ленту вверх — лента прокручивается, шапка сжимается */
+async function scrollFeed(dy, ms){
+  const t = $('tap'), x = 300, y0 = 720;
+  t.style.left = x + 'px';
+  t.animate([{top:y0+'px', opacity:0, transform:'scale(.8)'}, {top:y0+'px', opacity:1, transform:'scale(1)', offset:.12},
+             {top:(y0-220)+'px', opacity:1, transform:'scale(1)', offset:.7}, {top:(y0-220)+'px', opacity:0, transform:'scale(.9)'}],
+            {duration:ms * .75, easing:'ease-in-out'});
+  await wait(ms * .08);
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   /* плавный разгон и докат */
+  const t0 = performance.now();
+  await new Promise(done => (function step(now){
+    const k = Math.min(1, (now - t0) / ms);
+    setScroll(dy * ease(k));
+    k < 1 ? requestAnimationFrame(step) : done();
+  })(t0));
+}
+async function play(){
+  reset();
+  ph.classList.remove('off'); await wait(450);
+  await wait(1100);
+  /* сплэш растворяется — под ним первый слайд */
+  $('splash').style.transition = 'opacity .45s'; $('splash').style.opacity = 0;
+  await wait(1700);
+  await swipe();                         // 1 → 2 пальцем
+  await wait(1900);
+  tap(206, 843); await wait(170);        // Next
+  toPage(2);
+  await wait(2000);
+  tap(206, 843); await wait(170);        // Get Started
+  $('home').animate([{transform:'translateX(100%)'}, {transform:'none'}], {duration:520, easing:EASE, fill:'forwards'});
+  $('dim').animate([{opacity:0}, {opacity:.12}], {duration:520, easing:EASE, fill:'forwards'});
+  await wait(420);
+  cardsIn();                             // лента наполняется
+  await wait(6 * 130 + 1300);
+  await scrollFeed(330, 1500);           // немного прокрутили
+  await wait(2000);
+  ph.classList.add('off'); await wait(500);
+  play();
+}
+Promise.all([...document.images].map(i => i.decode().catch(() => {}))).then(play);
+</script>
+</body></html>

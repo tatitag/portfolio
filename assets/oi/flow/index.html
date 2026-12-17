@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OI Beauty — от каталога до заказа</title>
+<!-- Экраны из Figma (Web Concept → Old): 2.1 главная, 3.1 каталог, 3.3 бренды, 3.6 выдача, 3.16/3.17 карточка,
+     4.1 корзина, 5.8 доставка, 5.32 оплата, 5.33 оформление, 5.51 заказ оформлен.
+     Плитка «heimish», заголовок «Heimish» и тинт в первой карточке выдачи — допечатаны, чтобы путь шёл через один товар.
+     Петля: главная → «Каталог» → «Бренды» → heimish → тинт → «Добавить в корзину» → «К корзине» → «Оформить заказ»
+     → доставка → оплата → «Оплатить заказ» → «Заказ оформлен». -->
+<style>
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;}
+  .ph{position:absolute;left:50%;top:50%;width:393px;height:852px;border-radius:56px;overflow:hidden;background:#f4f4f4;
+      box-shadow:0 0 0 11px #111, 0 0 0 12.5px #3a3a3a, 0 30px 60px rgba(20,40,70,.22);
+      transform:translate(-50%,-50%) scale(var(--k,1));}
+  .scr{position:absolute;inset:0;overflow:hidden;background:#f4f4f4;will-change:transform;}
+  .scr > .s{position:absolute;left:0;top:0;width:393px;will-change:transform;}
+  /* закреплённые шапка и нижняя панель — та же картинка, обрезанная сверху/снизу */
+  .pin{position:absolute;left:0;width:393px;z-index:2;background-size:393px auto;background-repeat:no-repeat;}
+  .pin.t{top:0;background-position:0 0;} .pin.b{bottom:0;background-position:0 100%;}
+  /* главная — как в первой сцене */
+  #home .feed{position:absolute;left:0;right:0;top:160px;bottom:103px;overflow:hidden;}
+  #home .feed img{display:block;width:393px;height:2482px;}
+  .hd{position:absolute;left:0;top:0;width:393px;height:160px;z-index:2;}
+  .tb{position:absolute;left:0;bottom:0;width:393px;height:103px;z-index:2;}
+  /* карточка товара */
+  #card .feed{position:absolute;left:0;right:0;top:54px;bottom:0;overflow:hidden;} #card .feed img{display:block;width:393px;height:2280px;}
+  .st{position:absolute;left:0;top:0;width:393px;height:54px;z-index:2;}
+  .bar{position:absolute;left:0;right:0;top:725px;bottom:0;z-index:2;background:linear-gradient(rgba(244,244,244,0),#f4f4f4 18px);}
+  .btn{position:absolute;left:15px;top:745px;width:363px;height:66px;z-index:2;}
+  .cnt{position:absolute;left:0;top:745px;width:393px;height:68.33px;z-index:3;opacity:0;}
+  .hi{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#111;z-index:4;}
+  #dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;}
+  #fade{position:absolute;inset:0;background:#f4f4f4;opacity:0;pointer-events:none;z-index:900;}
+  .tap{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(40,40,40,.28);
+       opacity:0;transform:scale(.6);z-index:999;pointer-events:none;}
+</style></head>
+<body>
+  <div class="ph" id="ph">
+    <div class="scr" id="home">
+      <div class="feed"><img src="../home/feed.webp" alt="Главный экран OI Beauty"></div>
+      <img class="hd" src="../home/header.png" alt="">
+      <img class="tb" src="../home/tabbar.webp" alt="">
+    </div>
+    <div class="scr" id="cat"><img class="s" src="cat.webp" style="height:1372px" alt="Каталог"><div class="pin b" style="height:104px;background-image:url(cat.webp)"></div></div>
+    <div class="scr" id="brands"><img class="s" src="brands.webp" style="height:852px" alt="Бренды"></div>
+    <div class="scr" id="grid"><img class="s" src="grid.webp" style="height:965px" alt="Товары бренда"><div class="pin b" style="height:104px;background-image:url(grid.webp)"></div></div>
+    <div class="scr" id="card">
+      <div class="feed"><img src="../home/card-feed.webp" alt="Карточка товара"></div>
+      <img class="st" src="../home/card-status.webp" alt="">
+      <div class="bar"></div>
+      <img class="btn" src="../home/card-btn.png" alt="">
+      <img class="cnt" id="cnt" src="cnt.webp" alt="">
+      <div class="hi"></div>
+    </div>
+    <div class="scr" id="bag"><img class="s" id="bags" src="bag.webp" style="height:1295px" alt="Корзина">
+      <div class="pin t" style="height:92px;background-image:url(bag.webp)"></div><div class="pin b" style="height:104px;background-image:url(bag.webp)"></div></div>
+    <div class="scr" id="deliv"><img class="s" src="deliv.webp" style="height:852px" alt="Способ доставки"></div>
+    <div class="scr" id="pay"><img class="s" src="pay.webp" style="height:852px" alt="Данные для оплаты"></div>
+    <div class="scr" id="sum"><img class="s" id="sums" src="sum.webp" style="height:1155px" alt="Оформление заказа">
+      <div class="pin t" style="height:103px;background-image:url(sum.webp)"></div></div>
+    <div class="scr" id="done"><img class="s" src="done.webp" style="height:852px" alt="Заказ оформлен"></div>
+    <div id="dim"></div>
+    <div id="fade"></div>
+    <div class="tap" id="tap"></div>
+  </div>
+  <script>
+    function fit(){ var k=Math.min(1,innerHeight*0.84/877,(innerWidth-40)/417); document.getElementById('ph').style.setProperty('--k',k); }
+    addEventListener('resize',fit); fit();
+
+    var $=function(id){return document.getElementById(id);};
+    var EASE='cubic-bezier(.45,0,.15,1)', PUSH='cubic-bezier(.32,.72,0,1)';
+    var SCR=['home','cat','brands','grid','card','bag','deliv','pay','sum','done'];
+    var z=1, cur='home';
+    var PAUSE=.65, MOVE=.8;   // темп: паузы и движения короче исходных таймингов
+    function wait(ms){ return new Promise(function(r){ setTimeout(r,ms*PAUSE); }); }
+    function go(el,kf,ms,ease){ return el.animate(kf,{duration:ms*MOVE,easing:ease||EASE,fill:'forwards'}).finished; }
+    function tap(x,y){ var t=$('tap'); t.style.left=x+'px'; t.style.top=y+'px';
+      return t.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)',offset:.35},{opacity:0,transform:'scale(1.25)'}],{duration:520*MOVE,easing:'ease-out'}).finished; }
+    function scroll(el,from,to,ms){ return go(el,[{transform:'translateY('+(-from)+'px)'},{transform:'translateY('+(-to)+'px)'}],ms); }
+    // переход вглубь: новый экран въезжает справа, текущий уходит на треть влево под затемнение
+    function push(id){
+      var a=$(cur), b=$(id);
+      $('dim').style.zIndex=++z; b.style.zIndex=++z;
+      var p=Promise.all([
+        go(b,[{transform:'translateX(100%)'},{transform:'translateX(0)'}],480,PUSH),
+        go(a,[{transform:'translateX(0)'},{transform:'translateX(-30%)'}],480,PUSH),
+        go($('dim'),[{opacity:0},{opacity:.12}],480,PUSH)]);
+      cur=id; return p;
+    }
+    // смена таба / финальный экран — без сдвига, короткой сменой
+    function swap(id,ms){
+      var b=$(id); b.style.transform='none'; b.style.zIndex=++z; cur=id;
+      return go(b,[{opacity:0},{opacity:1}],ms||200,'ease');
+    }
+    function reset(){
+      SCR.forEach(function(id){ var e=$(id); e.getAnimations().forEach(function(a){a.cancel();}); e.style.zIndex=0; });
+      ['dim','bags','sums','cnt'].forEach(function(id){ $(id).getAnimations().forEach(function(a){a.cancel();}); });
+      z=1; $('home').style.zIndex=1; cur='home';
+      SCR.slice(1).forEach(function(id){ $(id).style.transform='translateX(100%)'; });
+    }
+    async function loop(){
+      for(;;){
+        reset();
+        await go($('fade'),[{opacity:1},{opacity:0}],450,'ease');
+        await wait(900);
+        await tap(118,776);  await swap('cat');               // таб «Каталог»
+        await wait(900);
+        await tap(110,239);  await push('brands');            // «Бренды»
+        await wait(1000);
+        await tap(321,638);  await push('grid');              // heimish
+        await wait(1000);
+        await tap(102,265);  await push('card');              // тинт
+        await wait(1300);
+        await tap(196,778);                                   // «Добавить в корзину» → счётчик
+        await go($('cnt'),[{opacity:0},{opacity:1}],260,'ease');
+        await wait(1000);
+        await tap(285,779);  await push('bag');               // «К корзине»
+        await wait(900);
+        await scroll($('bags'),0,443,1300);                   // к итогу
+        await wait(800);
+        await tap(196,693);  await push('deliv');             // «Оформить заказ»
+        await wait(1200);
+        await tap(196,778);  await push('pay');               // доставка → оплата
+        await wait(1200);
+        await tap(196,778);  await push('sum');               // «Продолжить»
+        await wait(800);
+        await scroll($('sums'),0,303,1100);
+        await wait(700);
+        await tap(196,778);  await swap('done',380);          // «Оплатить заказ»
+        await wait(2600);
+        await go($('fade'),[{opacity:0},{opacity:1}],450,'ease');
+      }
+    }
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){ loop(); }
+    else { reset(); }
+  </script>
+</body></html>

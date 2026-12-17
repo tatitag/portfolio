@@ -1,0 +1,233 @@
+/* ═══════════════ darou — компоненты ═══════════════
+   Всё, что встречается больше чем на одном экране. Значения — только из tokens.css. */
+
+/* ─── база ─── */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}
+button,input,textarea{font:inherit;letter-spacing:inherit;color:var(--ink)}
+button{cursor:pointer}
+.i{width:var(--icon);height:var(--icon);display:block;flex:none}   /* иконка из пака: <svg class="i"><use href="#i-…"/></svg> */
+
+/* ─── типографика: один стиль — один класс ─── */
+.t-display  {font:var(--text-display);letter-spacing:var(--track-display)}
+.t-title    {font:var(--text-title);letter-spacing:var(--track-title)}
+.t-heading  {font:var(--text-heading);letter-spacing:var(--track-heading)}
+.t-item     {font:var(--text-item);letter-spacing:var(--track-item)}
+.t-name     {font:var(--text-name);letter-spacing:var(--track-item)}
+.t-name-sm  {font:var(--text-name-sm);letter-spacing:var(--track-item)}
+.t-body     {font:var(--text-body);letter-spacing:var(--track-body)}
+.t-lead     {font:var(--text-lead);letter-spacing:var(--track-lead);color:var(--ink-2)}
+.t-secondary{font:var(--text-secondary);letter-spacing:var(--track-secondary);color:var(--ink-2)}
+.t-caption  {font:var(--text-caption);letter-spacing:var(--track-caption);color:var(--ink-3)}
+.t-code     {font:var(--text-code);letter-spacing:var(--track-code);font-variant-numeric:tabular-nums}
+
+/* ─── телефон ─── */
+.phone{position:relative;width:390px;height:844px;flex:none;overflow:hidden;
+  background:var(--canvas);border-radius:var(--r-phone);color:var(--ink);font-family:var(--font);
+  -webkit-user-select:none;user-select:none}
+.phone input,.phone textarea{-webkit-user-select:text;user-select:text}
+.statusbar{position:absolute;top:0;left:0;right:0;height:54px;z-index:60;pointer-events:none;
+  display:flex;align-items:center;justify-content:space-between;padding:14px 30px 0;
+  font:500 15px/1.36 var(--font);letter-spacing:.2px}   /* имитация статус-бара iOS — не токен приложения */
+.statusbar .right{display:flex;gap:5px;align-items:center;opacity:.9}
+.statusbar .battery{width:17px;height:11px;border:1.6px solid currentColor;border-radius:3px;position:relative}
+.statusbar .battery::after{content:'';position:absolute;inset:2px;right:5px;background:currentColor;border-radius:1px}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:60;pointer-events:none;
+  width:140px;height:5px;border-radius:3px;background:var(--ink);opacity:.8}
+
+/* ─── экран и переход: верхний въезжает справа, нижний уезжает на 30 % влево — push из iOS ─── */
+.screen{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;background:var(--canvas);
+  transform:translateX(100%);transition:transform var(--dur-push) var(--ease-out);
+  will-change:transform;touch-action:pan-y}
+.screen.base{transform:none;z-index:5}
+.screen.show{transform:none;box-shadow:var(--shadow-push)}
+.screen.under{transform:translateX(-30%)}
+.screen.dark{background:var(--dark)}
+@media (prefers-reduced-motion:reduce){
+  .screen{transition:opacity .2s,transform 0s .2s}
+  .screen.show,.screen.base{transition:opacity .2s,transform 0s}
+  .screen:not(.show):not(.base){opacity:0}
+  .screen.under{transform:none}
+}
+
+/* фон-градиент: подложка + два радиальных блика по диагонали (голубой из левого верхнего угла, розовый из правого нижнего).
+   Эллипсы повёрнуты, поэтому в один linear-gradient не сводятся; размеры в % от блока — подстраивается под любой размер */
+.grad{background:var(--glow-base);overflow:hidden;isolation:isolate}
+.grad.soft{--glow-blue:var(--glow-blue-soft)}
+.grad::before,.grad::after{content:'';position:absolute;z-index:-1;pointer-events:none}
+.grad::before{left:0;top:0;width:364.7%;height:364.7%;transform:translate(-50%,-50%) rotate(56.7deg);
+  background:radial-gradient(ellipse closest-side at 50% 50%,
+    rgba(var(--glow-blue),1) 0%,rgba(var(--glow-blue),.4) 75.4%,rgba(var(--glow-blue),0) 100%)}
+.grad::after{left:100%;top:100%;width:228.2%;height:228.2%;opacity:.75;transform:translate(-50%,-50%) rotate(64deg);
+  background:radial-gradient(ellipse closest-side at 50% 50%,
+    rgba(var(--glow-pink),1) 0%,rgba(var(--glow-pink),.5) 22.3%,rgba(var(--glow-pink),0) 100%)}
+
+/* ─── шапки ─── */
+.header{flex:none;display:flex;align-items:center;gap:10px;padding:62px 20px 16px}   /* крупный заголовок в строке: «Чаты», «Кто заходит?» */
+.header .t-display{flex:1}
+.navbar{flex:none;display:flex;align-items:center;gap:8px;padding:60px 16px 14px}   /* стрелка «Назад» (+ имя и действия в чате) */
+
+/* ─── круглая кнопка 52: «Назад», звонки, профиль, «+» ─── */
+.circle{width:var(--circle);height:var(--circle);flex:none;border:none;border-radius:50%;
+  display:grid;place-items:center;background:var(--card);color:var(--ink);box-shadow:var(--shadow);
+  transition:transform .1s ease-out,background .15s}
+.circle:active{background:var(--press);transform:scale(.92)}
+.circle.accent{background:var(--fill-accent);box-shadow:none}
+.circle.accent:active{background:var(--fill-accent-press)}
+.circle.accent .i{width:22px;height:22px}   /* «+» — простой глиф, при равном кегле читается крупнее */
+.circle.me{padding:0;overflow:hidden}   /* своя аватарка в шапке «Чатов» */
+
+/* ─── кнопки ───
+   .btn-accent — главная жёлтая, 68, 80 % ширины · .btn-white — белая того же размера («Отменить»)
+   .btn-ghost — вторичная текстовая 48 (серая, .danger — красная) */
+.btn{display:flex;align-items:center;justify-content:center;height:var(--btn-h);padding:0 28px;
+  border:none;border-radius:var(--r-pill);
+  font:var(--text-button);letter-spacing:var(--track-button);
+  transition:transform .1s ease-out,background .15s,color .15s}
+.btn:active{transform:scale(.97)}
+.btn-accent,.btn-white{width:var(--btn-main-w);height:var(--btn-main-h);margin:0 auto}
+.btn-accent{background:var(--fill-accent)}
+.btn-accent:active{background:var(--fill-accent-press)}
+.btn-white{background:var(--card);box-shadow:var(--shadow)}
+.btn-soft{background:var(--fill-soft)}   /* лёгкая кнопка на полупрозрачной карточке (карусель): подходит к любому цвету фона */
+.btn-soft:active{background:var(--fill-soft-press)}
+.btn-white:active{background:var(--press-soft)}
+.btn-ghost{width:100%;height:var(--btn-text-h);background:none;color:var(--ink-2)}
+.btn.danger{color:var(--red)}
+/* загрузка в кнопке: текст прячется, крутится кольцо; нажатия игнорируются */
+.btn.busy{color:transparent;position:relative;pointer-events:none}
+.btn.busy::after{content:'';position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;
+  border-radius:50%;border:2px solid var(--busy-track);border-top-color:var(--ink);animation:spin .8s linear infinite}
+/* низ экрана с кнопками */
+.pad{flex:none;display:flex;flex-direction:column;gap:4px;padding:14px 16px 34px}
+.pad.tight{padding-bottom:14px}
+.pad.pair{flex-direction:row-reverse;gap:10px}   /* две кнопки рядом: согласие справа, отказ слева */
+.pad.pair .btn{flex:1 1 0;width:auto;margin:0}
+
+/* текстовая кнопка: «Забыли пароль?», «Показать код», «Добавить ещё одного» */
+.textbtn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;
+  border:none;background:none;padding:14px 0 2px;
+  font:var(--text-secondary);letter-spacing:var(--track-secondary);color:var(--ink-2);
+  transition:transform .1s ease-out,color .15s}
+.textbtn:active{color:var(--ink)}
+.textbtn .i{width:17px;height:17px}
+.textbtn[hidden]{display:none}   /* иначе display:flex перебивает hidden */
+
+/* ─── поле ввода ─── */
+.input{width:100%;border:none;outline:none;border-radius:var(--r-pill);padding:21px 26px;
+  background:var(--card);box-shadow:var(--shadow);
+  font:var(--text-field);letter-spacing:var(--track-field)}
+.input::placeholder{color:var(--ink-3)}
+.input:focus{box-shadow:inset 0 0 0 1px var(--accent)}
+.fields{display:flex;flex-direction:column;gap:var(--gap-stack)}
+/* пароль с глазом: закрытый глаз = пароль скрыт, открытый = виден */
+.pwd{position:relative;display:block}
+.pwd .input{padding-right:60px}
+.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:44px;height:44px;
+  border:none;background:none;border-radius:50%;display:grid;place-items:center;color:var(--ink-3)}
+.eye:active{color:var(--ink-2)}
+.eye .i{width:22px;height:22px}
+.pwd:has(input[type=password]) .eye .i{transform:translateY(1.4px)}   /* закрытый глаз оптически выше — опускаем */
+/* подсказка под полем: ближе к своему полю (−6), дальше до следующего (gap 16) */
+.hint{font:var(--text-caption);letter-spacing:var(--track-caption);color:var(--ink-3);padding:0 26px;margin:-6px 0 0}
+/* ошибка строкой: под полем — по левому краю текста поля, в центрированном блоке — по центру */
+.err{font:var(--text-caption);letter-spacing:var(--track-caption);color:var(--red);padding:10px 26px 0;margin:0}
+.err.center{text-align:center;padding:2px 24px 0}
+.err[hidden]{display:none}
+
+/* ─── экран с формой: крупный заголовок, пояснение, группа полей ───
+   По умолчанию группа по центру свободного места; под стрелкой «Назад» низ компенсирует высоту шапки,
+   чтобы центр группы совпал с центром экрана. .top — прижата к шапке, .bottom — к кнопке */
+.form{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:0 var(--side)}
+.navbar ~ .form{padding-bottom:98px}
+.form.top{justify-content:flex-start;padding-top:20px}
+.form.bottom{justify-content:flex-end;padding-bottom:28px}
+.form > .t-display{margin-bottom:8px}
+.form > .fields,.form > .codebox,.form > .cells{margin-top:var(--gap-group)}
+
+/* ─── экран-состояние: картинка → заголовок «что случилось» → пояснение → кнопки внизу ─── */
+.middle{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding:0 30px;text-align:center}
+.art{display:block;width:140px;height:auto;margin-bottom:10px}   /* 3D-картинка */
+.art.sm{width:96px}
+.spinner{width:46px;height:46px;border-radius:50%;border:4px solid var(--surface);border-top-color:var(--accent);
+  animation:spin 1s linear infinite;margin-bottom:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ─── аватарка: маскот из готового набора (assets/avatars) или своё фото, круг ─── */
+.ava{--s:var(--ava-md);display:block;width:var(--s);height:var(--s);flex:none;border-radius:50%;overflow:hidden;background:var(--avatar-bg)}
+.ava img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;user-select:none}   /* картинка — часть плашки: не тянется браузером отдельно */
+.ava.xs{--s:var(--ava-xs)}
+.ava.pick{--s:var(--ava-pick)}
+.ava.lg{--s:var(--ava-lg)}
+.ava.xl{--s:var(--ava-xl)}
+.middle .ava{margin-bottom:8px}
+
+/* строка таймера под кодом и под «Ждём»: краснеет на последних 30 с */
+.timer{text-align:center;padding:16px 20px 0;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--red)}
+
+/* ─── тост: на всю ширину, текст + крестик, живёт 5 с; появляется из блюра ─── */
+.toast{position:absolute;top:66px;left:16px;right:16px;z-index:70;display:flex;align-items:center;gap:8px;
+  min-height:52px;padding:6px 6px 6px 18px;border-radius:var(--r-toast);
+  background:var(--card);box-shadow:var(--shadow-toast);color:var(--ink);
+  font:var(--text-toast);letter-spacing:var(--track-toast);
+  pointer-events:none;opacity:0;filter:blur(6px);transform:translateY(-14px) scale(.96);
+  transition:opacity .25s,filter .35s var(--ease-out),transform .45s var(--ease-out)}
+.toast.show{opacity:1;filter:blur(0);transform:none;pointer-events:auto}
+.toast .msg{flex:1;min-width:0}
+.toast .x{flex:none;width:40px;height:40px;border:none;background:none;border-radius:50%;
+  display:grid;place-items:center;color:var(--ink-3);transition:background .15s,transform .1s ease-out}
+.toast .x:active{background:var(--press-soft);transform:scale(.92)}
+.toast .x .i{width:20px;height:20px}
+@media (prefers-reduced-motion:reduce){ .toast{filter:none;transform:none} }
+
+/* ─── модалка-подтверждение: затемнение + карточка, как алерт iOS; появляется из лёгкого увеличения ─── */
+.dlg{position:absolute;inset:0;z-index:80;display:grid;place-items:center;padding:0 28px}
+.dlg[hidden]{display:none}
+.dlg-scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity .25s}
+.dlg-card{position:relative;width:100%;padding:26px 20px 20px;text-align:center;
+  background:var(--card);border-radius:var(--r-card);box-shadow:var(--shadow-dialog);
+  opacity:0;transform:scale(1.08);transition:opacity .2s,transform .35s var(--ease-out)}
+.dlg.show .dlg-scrim{opacity:1}
+.dlg.show .dlg-card{opacity:1;transform:none}
+.dlg-card .t-heading{margin:0 0 8px}
+.dlg-card .t-secondary{margin:0 0 22px;padding:0 6px}
+.dlg-btns{display:flex;gap:10px}
+.dlg-btns .btn{flex:1 1 0;height:var(--btn-dialog-h);background:var(--surface);outline:none}
+.dlg-btns .btn:active{background:var(--press)}
+.dlg-btns .btn:focus-visible{box-shadow:inset 0 0 0 1px var(--accent)}   /* рамка только при навигации с клавиатуры */
+@media (prefers-reduced-motion:reduce){ .dlg-card{transform:none} }
+
+/* ─── капсула внизу чата: матовая, над перепиской (поле сообщения, «Этот чат удалили») ─── */
+.capsule{position:absolute;left:var(--capsule-inset);right:var(--capsule-inset);bottom:var(--capsule-bottom);z-index:2;
+  border-radius:var(--r-composer);background:var(--glass-composer);box-shadow:var(--shadow-glass-lg);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+
+/* ─── бейдж-счётчик: непрочитанные в списке, новые на кнопке «вниз» ─── */
+.badge{min-width:22px;height:22px;padding:0 7px;border-radius:var(--r-pill);display:grid;place-items:center;
+  background:var(--accent);color:var(--ink);font:var(--text-caption);letter-spacing:var(--track-caption);
+  font-variant-numeric:tabular-nums}
+.badge.hidden{visibility:hidden}
+
+/* ─── значок на аватарке: карандаш в «Профиле» (.lg), камера на своём фото в сетке ─── */
+.ava-badge{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;
+  display:grid;place-items:center;background:var(--card);box-shadow:var(--shadow);color:var(--ink-2)}
+.ava-badge .i{width:14px;height:14px}
+.ava-badge.lg{right:2px;bottom:2px;width:32px;height:32px}
+.ava-badge.lg .i{width:18px;height:18px}
+
+/* ─── плашка списка: чат, профиль в «Кто заходит?» — одна геометрия: аватарка 56, высота 92 ─── */
+.tile{width:100%;display:flex;align-items:center;gap:14px;padding:18px 20px 18px 16px;text-align:left;
+  border:none;border-radius:var(--r-card);transition:transform .1s ease-out,background .12s}
+.tile > .ava{--s:var(--ava-list)}
+.tile:active{transform:scale(.985)}
+
+/* ─── переключатель из двух-трёх вариантов (сегменты): в размер и стиль поля ввода —
+   матовая капсула высотой 62, выбранный — белый с тенью; жёлтый не используем, чтобы не спорить с главной кнопкой ─── */
+.segmented{display:flex;gap:4px;width:100%;padding:5px;border-radius:var(--r-pill);
+  background:var(--glass-soft);box-shadow:var(--edge-light),var(--shadow);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.segmented button{flex:1;height:52px;border:none;border-radius:var(--r-pill);background:none;
+  font:var(--text-field);letter-spacing:var(--track-field);color:var(--ink-2);transition:background .2s,color .2s,box-shadow .2s}
+.segmented button[aria-checked=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.seg-label{margin:26px 0 8px}

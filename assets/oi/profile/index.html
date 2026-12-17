@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OI Beauty — профиль</title>
+<!-- Экраны из Figma (Web Concept → Old): 8.1 профиль, 8.24 мои заказы, 8.25 заказ, 8.26 статус доставки (шторка),
+     8.43 мои отзывы, 8.45/8.46 отзыв, 8.48 спасибо, 8.8 сертификаты, 8.11/8.13 подарочный сертификат, 8.16 оплата, 8.18 успех.
+     Петля: отслеживание заказа → отзыв о товаре → покупка подарочного сертификата. -->
+<style>
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;}
+  .ph{position:absolute;left:50%;top:50%;width:393px;height:852px;border-radius:56px;overflow:hidden;background:#f4f4f4;
+      box-shadow:0 0 0 11px #111, 0 0 0 12.5px #3a3a3a, 0 30px 60px rgba(20,40,70,.22);
+      transform:translate(-50%,-50%) scale(var(--k,1));}
+  .scr{position:absolute;inset:0;overflow:hidden;background:#f4f4f4;will-change:transform;}
+  .scr > .s{position:absolute;left:0;top:0;width:393px;will-change:transform;}
+  .pin{position:absolute;left:0;width:393px;z-index:4;background-size:393px auto;background-repeat:no-repeat;}
+  .pin.t{top:0;background-position:0 0;} .pin.b{bottom:0;background-position:0 100%;}
+  .ov{position:absolute;left:0;top:0;width:393px;opacity:0;z-index:3;}
+  /* шторка статуса заказа */
+  #sdim{position:absolute;inset:0;background:#000;opacity:0;z-index:4;}
+  #sheet{position:absolute;left:0;bottom:0;width:393px;height:447px;z-index:5;transform:translateY(100%);}
+  /* звёзды заполняются слева направо */
+  #stars{position:absolute;left:0;top:340px;width:393px;height:52px;overflow:hidden;z-index:3;clip-path:inset(0 100% 0 0);}
+  #stars img{position:absolute;left:0;top:-340px;width:393px;}
+  #dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;}
+  #fade{position:absolute;inset:0;background:#f4f4f4;opacity:0;pointer-events:none;z-index:900;}
+  .tap{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(40,40,40,.28);
+       opacity:0;transform:scale(.6);z-index:999;pointer-events:none;}
+</style></head>
+<body>
+  <div class="ph" id="ph">
+    <div class="scr" id="prof"><img class="s" src="prof.webp" style="height:979px" alt="Мой профиль"><div class="pin b" style="height:103px;background-image:url(prof.webp)"></div></div>
+    <div class="scr" id="orders"><img class="s" src="orders.webp" style="height:852px" alt="Мои заказы"></div>
+    <div class="scr" id="order"><img class="s" src="order.webp" style="height:1091px" alt="Заказ">
+      <div id="sdim"></div><img id="sheet" src="sheet.webp" alt="Статус заказа"></div>
+    <div class="scr" id="revs"><img class="s" src="revs.webp" style="height:852px" alt="Мои отзывы"></div>
+    <div class="scr" id="rev"><img class="s" src="rev0.webp" style="height:852px" alt="Отзыв о товаре">
+      <div id="stars"><img src="rev1.webp" alt=""></div>
+      <img class="ov" id="rev1" src="rev1.webp" style="height:852px" alt=""></div>
+    <div class="scr" id="revok"><img class="s" src="revok.webp" style="height:852px" alt="Спасибо за отзыв"></div>
+    <div class="scr" id="certs"><img class="s" src="certs.webp" style="height:852px" alt="Сертификаты"></div>
+    <div class="scr" id="gift"><img class="s" id="g0" src="gift0.webp" style="height:1597px" alt="Подарочный сертификат">
+      <img class="ov" id="g1" src="gift1.webp" style="height:1623px" alt="">
+      <div class="pin t" style="height:101px;background-image:url(gift1.webp)"></div></div>
+    <div class="scr" id="gpay"><img class="s" src="gpay.webp" style="height:852px" alt="Оплата сертификата"></div>
+    <div class="scr" id="gok"><img class="s" src="gok.webp" style="height:852px" alt="Оплата прошла успешно"></div>
+    <div id="dim"></div>
+    <div id="fade"></div>
+    <div class="tap" id="tap"></div>
+  </div>
+  <script>
+    function fit(){ var k=Math.min(1,innerHeight*0.84/877,(innerWidth-40)/417); document.getElementById('ph').style.setProperty('--k',k); }
+    addEventListener('resize',fit); fit();
+
+    var $=function(id){return document.getElementById(id);};
+    var EASE='cubic-bezier(.45,0,.15,1)', PUSH='cubic-bezier(.32,.72,0,1)';
+    var SCR=['prof','orders','order','revs','rev','revok','certs','gift','gpay','gok'];
+    var PARTS=['dim','sdim','sheet','stars','rev1','g0','g1'];
+    var z=1, stack=['prof'];
+    function cur(){ return stack[stack.length-1]; }
+    var PAUSE=.65, MOVE=.8;   // темп: паузы и движения короче исходных таймингов
+    function wait(ms){ return new Promise(function(r){ setTimeout(r,ms*PAUSE); }); }
+    function go(el,kf,ms,ease){ return el.animate(kf,{duration:ms*MOVE,easing:ease||EASE,fill:'forwards'}).finished; }
+    function tap(x,y){ var t=$('tap'); t.style.left=x+'px'; t.style.top=y+'px';
+      return t.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)',offset:.35},{opacity:0,transform:'scale(1.25)'}],{duration:520*MOVE,easing:'ease-out'}).finished; }
+    function scroll(el,from,to,ms){ return go(el,[{transform:'translateY('+(-from)+'px)'},{transform:'translateY('+(-to)+'px)'}],ms); }
+    function slide(a,b,back){                     // a уходит, b приходит; back — обратный переход
+      $('dim').style.zIndex = back ? z : ++z;
+      if(!back) b.style.zIndex=++z; else { a.style.zIndex=++z; b.style.zIndex=z-2; $('dim').style.zIndex=z-1; }
+      return Promise.all([
+        go(b,[{transform:back?'translateX(-30%)':'translateX(100%)'},{transform:'translateX(0)'}],480,PUSH),
+        go(a,[{transform:'translateX(0)'},{transform:back?'translateX(100%)':'translateX(-30%)'}],480,PUSH),
+        go($('dim'),[{opacity:back?.12:0},{opacity:back?0:.12}],480,PUSH)]);
+    }
+    function push(id){ var a=$(cur()); stack.push(id); return slide(a,$(id),false); }
+    function pop(){ var a=$(stack.pop()); return slide(a,$(cur()),true); }
+    // вернуться сразу в профиль (после экрана успеха): профиль въезжает слева
+    function popTo(id){ var a=$(cur()); stack=[id]; return slide(a,$(id),true); }
+    function reset(){
+      SCR.concat(PARTS).forEach(function(id){ $(id).getAnimations().forEach(function(a){a.cancel();}); });
+      SCR.forEach(function(id){ var e=$(id); e.style.zIndex=0; e.style.transform= id==='prof'?'none':'translateX(100%)'; });
+      $('prof').style.zIndex=1; z=1; stack=['prof'];
+    }
+    async function loop(){
+      for(;;){
+        reset();
+        await go($('fade'),[{opacity:1},{opacity:0}],450,'ease');
+        await wait(900);
+        // 1. отслеживание заказа
+        await tap(196,361);  await push('orders');                 // «Мои заказы»
+        await wait(900);
+        await tap(196,206);  await push('order');                  // заказ № 82828-28282
+        await wait(900);
+        await tap(196,202);                                        // «Активный — в пути»
+        await Promise.all([go($('sdim'),[{opacity:0},{opacity:.4}],420,'ease'),
+                           go($('sheet'),[{transform:'translateY(100%)'},{transform:'translateY(0)'}],520,PUSH)]);
+        await wait(2000);
+        await tap(196,778);                                        // «Понятно»
+        await Promise.all([go($('sdim'),[{opacity:.4},{opacity:0}],380,'ease'),
+                           go($('sheet'),[{transform:'translateY(0)'},{transform:'translateY(100%)'}],420,EASE)]);
+        await wait(500);
+        await tap(25,81);    await pop();                          // назад к заказам
+        await wait(400);
+        await tap(25,81);    await pop();                          // назад в профиль
+        await wait(700);
+        // 2. отзыв о товаре
+        await tap(196,433);  await push('revs');                   // «Мои отзывы»
+        await wait(900);
+        await tap(196,258);  await push('rev');                    // товар «ждёт оценки»
+        await wait(800);
+        await tap(308,365);                                        // пятая звезда
+        await go($('stars'),[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],520,'ease-out');
+        await wait(500);
+        await go($('rev1'),[{opacity:0},{opacity:1}],450,'ease');  // комментарий
+        await wait(1100);
+        await tap(196,778);  await push('revok');                  // «Оставить отзыв»
+        await wait(1600);
+        await popTo('prof');
+        await wait(700);
+        // 3. подарочный сертификат
+        await tap(196,578);  await push('certs');                  // «Подарочные сертификаты»
+        await wait(900);
+        await tap(196,778);  await push('gift');                   // «Купить подарочный сертификат»
+        await wait(900);
+        await tap(196,624);                                        // телефон получателя
+        await go($('g1'),[{opacity:0},{opacity:1}],400,'ease');
+        await wait(600);
+        await Promise.all([scroll($('g0'),0,771,1500), scroll($('g1'),0,771,1500)]);
+        await wait(600);
+        await tap(196,776);  await push('gpay');                   // «Оплатить»
+        await wait(1000);
+        await tap(196,778);  await push('gok');                    // «Продолжить»
+        await wait(2400);
+        await go($('fade'),[{opacity:0},{opacity:1}],450,'ease');
+      }
+    }
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){ loop(); }
+    else { reset(); }
+  </script>
+</body></html>

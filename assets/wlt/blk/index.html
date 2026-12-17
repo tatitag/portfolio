@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waylot — блокировка пользователя из чата</title>
+<!-- Вёрстка по Figma App-Waylot, Chat: меню чата 10.03-1, форма Block Profile 10.04/10.06, экран успеха 10.07.
+     Иконки, радио, чекбоксы и аватар — из макета (ic/, avatar.webp). Петля:
+     чат с Анной (продаёт гитару, просит оплатить по внешней ссылке) → «⋯» → Block User → Fraud / scam → короткое описание →
+     галочка подтверждения → Block User (лоадер) → «You've blocked this profile». -->
+<style>
+  @font-face{font-family:Roboto;src:url(../onb/roboto-latin.woff2) format("woff2");font-weight:100 900}
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+  .ph{position:absolute;left:50%;top:50%;width:412px;height:917px;border-radius:50px;overflow:hidden;background:#fff;
+      font-family:Roboto,system-ui,sans-serif;color:#1C1D20;-webkit-font-smoothing:antialiased;
+      box-shadow:0 0 0 11px #111, 0 0 0 12.5px #3a3a3a, 0 30px 60px rgba(20,40,70,.22);
+      transform:translate(-50%,-50%) scale(var(--k,1))}
+  .stage{transition:opacity .45s}.stage.off{opacity:0}
+  img.i{display:block}
+  .status{position:absolute;left:0;top:0;width:412px;z-index:30}
+  .scr{position:absolute;inset:0;background:#fff}
+
+  /* ── чат (10.02 / 10.03-1) ── */
+  .bar{position:absolute;left:0;right:0;top:48px;height:56px;display:flex;align-items:center;padding:0 8px;background:#fff}
+  .bar .b{width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none}
+  .bar b{flex:1;padding:0 12px;font-size:20px;line-height:28px;font-weight:600;letter-spacing:.2px}
+  .lst{position:absolute;left:0;top:104px;width:412px;box-sizing:border-box;display:flex;gap:8px;padding:8px}
+  .lst .pv{width:112px;height:112px;border-radius:10px;object-fit:cover;flex:none}
+  .lst .inf{display:flex;flex-direction:column;gap:4px}
+  .lst .t{font-size:15px;line-height:20px;letter-spacing:.15px}
+  .lst .p{font-size:20px;line-height:28px;font-weight:600}
+  .lst .l{font-size:14px;line-height:18px;color:#7D7E81;display:flex;align-items:center;gap:4px;padding:4px 0}
+  .dv{position:absolute;left:0;right:0;top:231px;height:1px;background:#DADADB}
+  .msgs{position:absolute;left:0;right:0;top:232px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+  .day{align-self:center;font-size:14px;line-height:18px;color:#7D7E81;padding:8px 10px}
+  .m{max-width:309px;box-sizing:border-box;padding:8px 12px;border-radius:16px;display:flex;flex-direction:column}
+  .m .tx{font-size:16px;line-height:22px;letter-spacing:.16px}
+  .m .tm{font-size:12px;line-height:18px;opacity:.7;align-self:flex-end}
+  .m.out{align-self:flex-end;background:#2A90D9;color:#fff;border-bottom-right-radius:0}
+  .m.in{align-self:flex-start;background:#F5F5F6;border-bottom-left-radius:0}
+  .inp{position:absolute;left:0;right:0;bottom:0;border-top:1px solid #DADADB;padding:8px 16px 24px;display:flex;align-items:center;gap:8px;background:#fff}
+  .inp .f{flex:1;height:48px;box-sizing:border-box;border-radius:20px;background:#F5F5F6;display:flex;align-items:center;padding:0 16px;font-size:16px;color:#7D7E81}
+  .inp .s{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+  /* затемнение и шторка — поверх всего, включая статус-бар */
+  .shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:31;transition:opacity .3s}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;z-index:32;padding-bottom:48px;
+         transform:translateY(100%);transition:transform .42s cubic-bezier(.32,.72,0,1)}
+  .sheet.on{transform:none}
+  .sheet .hd{height:56px;display:flex;justify-content:flex-end;align-items:center;padding:0 8px}
+  .sheet .hd span{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+  .sheet .ls{padding:8px 16px 0;display:flex;flex-direction:column;gap:16px}
+  .btn{height:56px;border-radius:20px;background:#ECECED;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;line-height:22px;letter-spacing:.18px;
+       transition:background .25s,color .25s}
+  .btn.red{color:#FF3129}
+  .btn.pri{background:#2A90D9;color:#fff}
+
+  /* ── Block Profile (10.04 / 10.06) ── */
+  #form{z-index:20;transform:translateX(100%);transition:transform .45s cubic-bezier(.32,.72,0,1)}
+  #form.go{transform:none}
+  .cnt{position:absolute;left:0;right:0;top:104px;padding:16px 16px 8px;display:flex;flex-direction:column;gap:12px}
+  .cnt h1{margin:0;font-size:24px;line-height:30px;font-weight:700}
+  .rads{display:flex;flex-direction:column;gap:8px}
+  .rad{height:40px;display:flex;align-items:center;gap:8px;font-size:16px;line-height:22px}
+  .rad .r{width:24px;height:24px;position:relative;flex:none}
+  .rad .r img{position:absolute;inset:0;transition:opacity .2s}
+  .rad .r img+img{opacity:0}
+  .rad.on{font-weight:600}.rad.on .r img{opacity:0}.rad.on .r img+img{opacity:1}
+  .tw{min-height:48px;padding:4px 0;display:flex;flex-direction:column;justify-content:center;gap:4px}
+  .tw b{font-size:18px;line-height:22px;font-weight:700}
+  .tw span{font-size:15px;line-height:20px;color:#7D7E81}
+  .fld{min-height:120px;box-sizing:border-box;border-radius:20px;background:#F5F5F6;padding:10px 16px;font-size:16px;line-height:22px;color:#7D7E81;
+       border:1px solid transparent;transition:border-color .2s}
+  .fld.v{color:#1C1D20}.fld.f{border-color:#2A90D9}
+  .caret{display:inline-block;width:1.5px;height:20px;background:#2A90D9;margin-left:1px;vertical-align:-4px;animation:cb 1s steps(1) infinite}
+  @keyframes cb{50%{opacity:0}}
+  .chk{display:flex;gap:8px;align-items:center;font-size:16px;line-height:22px}
+  .chk.on{font-weight:600}
+  .chk .c{width:24px;height:24px;position:relative;flex:none}
+  .chk .c img{position:absolute;inset:0;transition:opacity .2s}
+  .chk .c img+img{opacity:0}
+  .chk.on .c img{opacity:0}.chk.on .c img+img{opacity:1}
+  .fbb{position:absolute;left:0;right:0;bottom:0;background:#fff;padding:8px 16px 32px}
+  #blk{color:#A6A7AA}#blk img{opacity:.4;transition:opacity .25s}
+  #blk.en{color:#1C1D20}#blk.en img{opacity:1}
+  .spin{width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2.5px solid rgba(28,29,32,.2);border-top-color:#1C1D20;animation:rot .7s linear infinite;display:none}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  /* ── успех (10.07) ── */
+  #done{z-index:22;opacity:0;transition:opacity .35s;pointer-events:none}
+  #done.on{opacity:1}
+  .art{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);padding:40px 16px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+  .av{width:96px;height:96px;position:relative;opacity:.96}
+  .av>img{position:absolute;left:8px;top:8px;width:80px;height:80px;border-radius:24px;object-fit:cover;box-shadow:0 0 0 2px #fff}
+  .av .bd{position:absolute;left:69.5px;top:70px;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:100px;background:#FF3129;box-shadow:0 0 0 2px #fff;
+          display:flex;align-items:center;justify-content:center;transform:scale(0)}
+  #done.on .bd{animation:pop .45s .35s cubic-bezier(.34,1.56,.64,1) forwards}
+  @keyframes pop{to{transform:scale(1)}}
+  .art .nm{font-size:24px;line-height:30px;font-weight:700;letter-spacing:.24px}
+  .art .h{font-size:20px;line-height:28px;font-weight:600}
+  .art .d{font-size:16px;line-height:22px;color:#7D7E81}
+  .tap{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(40,40,40,.28);
+       opacity:0;transform:scale(.6);z-index:40;pointer-events:none}
+</style></head>
+<body>
+<div class="ph stage off" id="ph">
+  <img class="status" src="../onb/h-status.webp" alt="">
+
+  <div class="scr" id="chat">
+    <div class="bar">
+      <span class="b"><img class="i" src="ic/back.svg" width="24" height="24" alt=""></span>
+      <b>Anna</b>
+      <span class="b"><img class="i" src="../tr/ic/translate.svg" width="24" height="24" alt=""></span>
+      <span class="b" id="dots"><img class="i" src="../tr/ic/dots.svg" width="24" height="24" alt=""></span>
+    </div>
+    <div class="lst"><img class="pv" src="../onb/items/r-guitar.webp" alt="">
+      <div class="inf"><div class="t">Acoustic guitar with gig bag</div><div class="p">€130</div>
+      <div class="l"><img class="i" src="../tr/ic/geo.svg" width="16" height="16" alt="">2.4 km | Walferdange</div></div>
+    </div>
+    <div class="dv"></div>
+    <div class="msgs">
+      <div class="day">Today</div>
+      <div class="m out"><span class="tx">Hi! Is the guitar still available?</span><span class="tm">12:30</span></div>
+      <div class="m in"><span class="tx">Yes! Pay here first, I’ll ship it:<br>waylot-pay.co/x8f2</span><span class="tm">12:32</span></div>
+      <div class="m out"><span class="tx">Can we meet in person instead?</span><span class="tm">12:33</span></div>
+      <div class="m in"><span class="tx">No meetings. Pay now or no deal.</span><span class="tm">12:34</span></div>
+    </div>
+    <div class="inp"><div class="f">Type here...</div><span class="s"><img class="i" src="../tr/ic/send.svg" width="24" height="24" alt=""></span></div>
+  </div>
+
+  <div class="scr" id="form">
+    <div class="bar"><span class="b"><img class="i" src="ic/back.svg" width="24" height="24" alt=""></span></div>
+    <div class="cnt">
+      <h1>Block Profile</h1>
+      <div class="rads" id="rads"></div>
+      <div class="tw"><b>Tell us what’s wrong</b><span>Please describe the problem in the box below</span></div>
+      <div class="fld" id="fld">Type here</div>
+      <div class="chk" id="chk">I confirm that I have completed this form in good faith, and that all information is complete, true, and accurate.
+        <span class="c"><img src="ic/check.svg" width="24" height="24" alt=""><img src="ic/check-on.svg" width="24" height="24" alt=""></span></div>
+    </div>
+    <div class="fbb"><div class="btn" id="blk"><span id="blbl">Block User</span><img class="i" id="bico" src="ic/block20.svg" width="20" height="20" alt=""><i class="spin" id="spin"></i></div></div>
+  </div>
+
+  <div class="scr" id="done">
+    <div class="art">
+      <div class="av"><img src="avatar.webp" alt=""><span class="bd"><img class="i" src="ic/block-w.svg" width="12" height="14.5" alt=""></span></div>
+      <div class="nm">Anna</div>
+      <div class="h">You’ve blocked this profile</div>
+      <div class="d">They can no longer send you messages or see your listings. We’ll review your report and take action if needed.</div>
+    </div>
+    <div class="fbb"><div class="btn pri">Back to Chat</div></div>
+  </div>
+
+  <div class="shade" id="shade"></div>
+  <div class="sheet" id="sheet">
+    <div class="hd"><span><img class="i" src="ic/close.svg" width="24" height="24" alt=""></span></div>
+    <div class="ls">
+      <div class="btn">Go to Profile<img class="i" src="ic/user.svg" width="20" height="20" alt=""></div>
+      <div class="btn">Go to Listing<img class="i" src="ic/doc.svg" width="20" height="20" alt=""></div>
+      <div class="btn" id="sblk">Block User<img class="i" src="ic/block20.svg" width="20" height="20" alt=""></div>
+      <div class="btn">Report Listing<img class="i" src="ic/warn.svg" width="20" height="20" alt=""></div>
+      <div class="btn red">Remove Chat<img class="i" src="ic/trash.svg" width="20" height="20" alt=""></div>
+    </div>
+  </div>
+  <div class="tap" id="tap"></div>
+</div>
+<script>
+const ph = document.getElementById('ph'), $ = id => document.getElementById(id);
+let K = 1;
+function fit(){ K = Math.min(1, innerHeight * .72 / 941, (innerWidth - 40) / 436); ph.style.setProperty('--k', K.toFixed(4)); }
+fit(); addEventListener('resize', fit);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+const REASONS = ["I don't want to communicate", 'Spam / unwanted messages', 'Harassment or insults', 'Threats', 'Fraud / scam', 'Other problem'];
+$('rads').innerHTML = REASONS.map(r => `<div class="rad" data-v="${r}"><span class="r"><img src="ic/radio.svg" width="24" height="24" alt=""><img src="ic/radio-on.svg" width="24" height="24" alt=""></span>${r}</div>`).join('');
+
+/* тап в центр реального элемента */
+function at(el){ const r = el.getBoundingClientRect(), p = ph.getBoundingClientRect(); return [(r.left + r.width / 2 - p.left) / K, (r.top + r.height / 2 - p.top) / K]; }
+async function tap(el, dx = 0){
+  const [x, y] = at(el), t = $('tap'); t.style.left = (x + dx) + 'px'; t.style.top = y + 'px';
+  t.animate([{opacity:0, transform:'scale(.6)'}, {opacity:1, transform:'scale(1)', offset:.35}, {opacity:0, transform:'scale(1.15)'}], {duration:520, easing:'ease-out'});
+  await wait(170);
+}
+async function type(el, txt, speed){
+  el.classList.add('f', 'v');
+  for(let i = 0; i <= txt.length; i++){ el.innerHTML = txt.slice(0, i) + '<span class="caret"></span>'; await wait(txt[i-1] === ' ' ? speed + 8 : speed); }
+  await wait(300);
+  el.textContent = txt; el.classList.remove('f');
+}
+function reset(){
+  $('form').classList.remove('go'); $('done').classList.remove('on');
+  $('sheet').classList.remove('on'); $('shade').style.opacity = 0;
+  document.querySelectorAll('.rad.on').forEach(r => r.classList.remove('on'));
+  $('fld').textContent = 'Type here'; $('fld').classList.remove('v', 'f');
+  $('chk').classList.remove('on'); $('blk').classList.remove('en');
+  $('blbl').style.display = ''; $('bico').style.display = ''; $('spin').style.display = 'none';
+}
+async function play(){
+  reset();
+  ph.classList.remove('off'); await wait(1600);
+  /* 1. меню чата */
+  await tap($('dots'));
+  $('shade').style.opacity = .4; $('sheet').classList.add('on');
+  await wait(900);
+  await tap($('sblk'));
+  $('sheet').classList.remove('on'); $('shade').style.opacity = 0;
+  $('form').classList.add('go');
+  await wait(1000);
+  /* 2. причина */
+  const r = $('rads').querySelector('[data-v="Fraud / scam"]');
+  await tap(r.querySelector('.r')); r.classList.add('on');
+  await wait(600);
+  /* 3. описание */
+  await tap($('fld'));
+  await type($('fld'), 'Asks to pay via an external link before shipping and refuses to meet in person.', 14);
+  await wait(400);
+  /* 4. подтверждение */
+  await tap($('chk').querySelector('.c')); $('chk').classList.add('on');
+  await wait(250); $('blk').classList.add('en');
+  await wait(700);
+  /* 5. отправка */
+  await tap($('blk'));
+  $('blbl').style.display = 'none'; $('bico').style.display = 'none'; $('spin').style.display = 'block';
+  await wait(1200);
+  $('done').classList.add('on');
+  await wait(3600);
+  ph.classList.add('off'); await wait(500);
+  play();
+}
+Promise.all([...document.images].map(i => i.decode().catch(() => {}))).then(play);
+</script>
+</body></html>

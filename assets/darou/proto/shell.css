@@ -1,0 +1,20 @@
+/* ═══════════════ оболочка прототипа — не часть приложения ═══════════════
+   Страница вокруг телефона и панель состояний справа. В разработку не уходит. */
+html,body{margin:0;padding:0}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:18px;padding:16px 16px 40px;
+  background:#E4E4E9;font-family:var(--font);color:var(--ink)}
+.phone{box-shadow:0 2px 4px rgba(0,0,0,.06),0 24px 60px rgba(0,0,0,.22)}
+
+.controls{position:fixed;top:12px;right:12px;z-index:99;width:208px;max-height:calc(100vh - 24px);overflow-y:auto;
+  display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;
+  background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid #D9D9DF;border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.10)}
+.controls .grp{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:#8A8A92;font-weight:700;padding:11px 5px 5px}
+.controls .grp:first-child{padding-top:1px}
+.controls .chips{display:flex;flex-wrap:wrap;gap:4px}
+.controls button{font:500 11px/1.2 var(--font);cursor:pointer;border:1px solid #DCDCE2;background:#fff;color:#3A3A40;
+  border-radius:100px;padding:5px 9px}
+.controls button:hover{background:#F2F2F6;border-color:#C6C6CE}
+.controls button.hot{border-color:#F3C4BF;color:#A03325;background:#FFF6F5}
+.controls button.hot:hover{background:#FFECEA}
+.shell-note{font-size:13px;color:#77777F;text-align:center;max-width:560px;line-height:1.5}

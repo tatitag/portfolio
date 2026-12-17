@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>darou — сцены кейса</title>
+<!-- Сцены кейса darou. Внутри — настоящий прототип (../proto + demo.js).
+     Сцена нажимает настоящие кнопки прототипа по таймлайну. Какая сцена — в адресе: ?s=docs | intro | add | delete | carousel | avatar.
+       docs     — «Код собеседника» и рядом его файл описания: состояния, поведение и тексты подсвечиваются по ходу
+       intro    — сплэш → «Чаты» → медленно листаем карусель вперёд → быстрый свайп назад → открыть чат
+       add      — два телефона: Соня показывает код, Вера вводит его → у Сони «Вера хочет общаться» → «Да, добавить»
+                  → «Чат создан» у обеих → «В чат» → Вера пишет первое сообщение
+       delete   — два телефона в чате: Соня удаляет Веру (профиль → «Удалить из контактов» → пояснение → «Удалить»),
+                  у Веры вместо поля ввода «Этот чат удалили. Писать и звонить сюда больше нельзя.»
+       carousel — карусель чатов, вход в чат, переключение на список в профиле
+       avatar   — «Кто заходит?» → новый профиль → предложенная свободная аватарка → выбор → «Готово» -->
+<style>
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:system-ui,-apple-system,sans-serif}
+  .stage{position:absolute;left:50%;top:50%;display:flex;gap:64px;transform:translate(-50%,-50%) scale(var(--k,1))}
+  .ph{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;background:#EEF3FB;
+      box-shadow:0 0 0 11px #111, 0 0 0 12.5px #3a3a3a, 0 30px 60px rgba(20,40,70,.22)}
+  /* сцена docs: рядом с телефоном — файл описания экрана (docs/screens/16-code.md, сокращён) */
+  .doc{position:relative;width:470px;height:844px;border-radius:28px;background:#fff;overflow:hidden;
+       box-shadow:0 1px 2px rgba(20,40,70,.06),0 24px 50px rgba(20,40,70,.12);color:#1d1d24;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .doc .bar{position:absolute;left:0;right:0;top:0;height:52px;z-index:2;display:flex;align-items:center;gap:8px;padding:0 22px;
+       background:rgba(255,255,255,.94);border-bottom:1px solid #eef0f4;font:500 13px/1 ui-monospace,Menlo,monospace;color:#6a6a75}
+  .doc .bar i{width:10px;height:10px;border-radius:50%;background:#e6e7ec;display:inline-block}
+  .doc .bar span{margin-left:8px}
+  .doc .body{position:absolute;left:0;right:0;top:52px;padding:26px 30px 400px;transition:transform .7s cubic-bezier(.32,.72,0,1)}
+  .doc h1{font:700 22px/1.25 system-ui,-apple-system,sans-serif;margin:0 0 8px}
+  .doc h1 code{font-size:15px;font-weight:500}
+  .doc .lead{margin:0 0 18px;padding:10px 14px;border-left:3px solid #e6e7ec;color:#55555f;font-size:14px}
+  .doc h2{font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#9e9ea8;margin:24px 0 10px}
+  .doc .row{display:grid;grid-template-columns:128px 1fr;gap:12px;padding:8px 10px;border-radius:10px;font-size:14px;
+       transition:background .35s, box-shadow .35s}
+  .doc .row b{font-weight:600}
+  .doc .li{padding:7px 10px 7px 26px;border-radius:10px;position:relative;font-size:14px;transition:background .35s, box-shadow .35s}
+  .doc .li:before{content:"";position:absolute;left:12px;top:15px;width:5px;height:5px;border-radius:50%;background:#b8b8c2}
+  .doc code{font:13px ui-monospace,Menlo,monospace;background:#f3f4f7;border-radius:5px;padding:1px 5px}
+  .doc .on{background:#FFF4D4;box-shadow:inset 3px 0 0 #FFD13B}
+  .col{display:flex;flex-direction:column;align-items:center;gap:34px}
+  .who{margin:0;font:500 22px/1 system-ui,-apple-system,sans-serif;color:#55555f;letter-spacing:-.01em}
+  .ph iframe{position:absolute;left:0;top:0;width:390px;height:844px;border:0;display:block;background:transparent}
+  /* петля: гаснут сами телефоны, фон сцены остаётся прозрачным */
+  .stage{opacity:0;transition:opacity .45s}
+  .stage.on{opacity:1}
+</style></head>
+<body>
+<div class="stage" id="stage"></div>
+<script>
+const S = new URLSearchParams(location.search).get('s') || 'add';
+const TWO = S === 'add' || S === 'delete';
+const START = {docs: 's-code', intro: 's-splash', add: 's-chats', delete: 's-chats', carousel: 's-chats', avatar: 's-accounts'}[S];
+const stage = document.getElementById('stage');
+const IDS = TWO ? ['A', 'B'] : ['A'];
+const fr = {};
+IDS.forEach(id => {
+  const ph = document.createElement('div'); ph.className = 'ph';
+  const f = document.createElement('iframe'); f.scrolling = 'no'; f.title = '';
+  ph.appendChild(f); fr[id] = f;
+  if(TWO){   /* два телефона — подпись под каждым */
+    const col = document.createElement('div'); col.className = 'col';
+    col.appendChild(ph);
+    col.insertAdjacentHTML('beforeend', `<p class="who">Собеседник ${id === 'A' ? 1 : 2}</p>`);
+    stage.appendChild(col);
+  } else stage.appendChild(ph);
+});
+if(S === 'docs') stage.insertAdjacentHTML('beforeend', `
+  <div class="doc"><div class="bar"><i></i><i></i><i></i><span>docs/screens/16-code.md</span></div><div class="body" id="docBody">
+    <h1>16 · Код собеседника <code>s-code</code></h1>
+    <p class="lead">Человек вводит 6-значный код, который ему продиктовали, и отправляет запрос на чат.</p>
+    <h2>Состояния</h2>
+    <div class="row" data-k="empty"><b>Пусто</b><span>ничего не введено</span></div>
+    <div class="row" data-k="part"><b>Частично</b><span>1–5 цифр: заполненные ячейки подсвечены</span></div>
+    <div class="row" data-k="short"><b>Мало цифр</b><span>«Добавить» при &lt; 6: пустые ячейки с красной обводкой</span></div>
+    <div class="row"><b>Ошибка сервера</b><span>код не принят: все ячейки красные, строка с причиной</span></div>
+    <h2>Поведение</h2>
+    <div class="li" data-k="part">Клавиша-цифра добавляет цифру, «стереть» убирает последнюю</div>
+    <div class="li" data-k="clear">Любое нажатие клавиши <b>гасит ошибку</b> и красные обводки</div>
+    <div class="li" data-k="short">«Добавить» — <b>кнопка всегда активна</b>: меньше 6 цифр → подсказка, дальше не идём</div>
+    <div class="li" data-k="ok">Принято → «Ждём…», запускается ожидание 3 минуты</div>
+    <div class="li">Свой код ввести нельзя — сервер отвечает ошибкой строкой</div>
+    <h2>Тексты</h2>
+    <div class="row"><b>подпись</b><span>Введите код собеседника.</span></div>
+    <div class="row" data-k="short"><b>мало цифр</b><span>Введите все 6 цифр.</span></div>
+    <div class="row"><b>такого кода нет</b><span>Такого кода нет. Проверьте цифры.</span></div>
+    <div class="row"><b>просрочен</b><span>Код больше не работает. Попросите новый.</span></div>
+    <div class="row"><b>свой код</b><span>Это ваш код. Нужен чужой.</span></div>
+    <h2>Крайние случаи</h2>
+    <div class="li">Ушли «Назад» и вернулись — цифры на месте</div>
+    <div class="li">Нажали «Добавить» дважды — запрос один</div>
+  </div></div>`);
+/* подсветить строки описания с ключом k и подвинуть описание так, чтобы последняя из них была видна */
+function hl(k){
+  const body = document.getElementById('docBody'), els = [...body.querySelectorAll('[data-k]')];
+  els.forEach(e => e.classList.toggle('on', e.dataset.k === k));
+  const on = els.filter(e => e.dataset.k === k);
+  if(!on.length) return;
+  const first = on[0].offsetTop, last = on[on.length - 1].offsetTop + on[on.length - 1].offsetHeight;
+  const view = 844 - 52, y = Math.max(0, Math.min(first - 90, last - view + 60));
+  body.style.transform = `translateY(${-y}px)`;
+}
+function fit(){
+  const w = TWO ? 2 * 412 + 64 : S === 'docs' ? 412 + 64 + 470 : 412;
+  stage.style.setProperty('--k', Math.min(1, innerHeight * .7 / (TWO ? 868 + 56 : 868), (innerWidth - 40) / w).toFixed(4));
+}
+fit(); addEventListener('resize', fit);
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const send = (id, m) => fr[id].contentWindow.postMessage(m, '*');
+const tap = (id, sel, i) => send(id, {tap: sel, i});
+const js = (id, code) => send(id, {js: code});
+/* палец листает карусель на шаг вправо */
+const swipeCar = (id, car, el) => js(id,
+  `(function(){const r=$('${el}').getBoundingClientRect();__demo.swipe(r.top+r.height/2,300,90,620);setTimeout(()=>${car}.goTo(${car}.index+1),140);})()`);
+const KEY = d => d === '0' ? 10 : +d - 1;   /* .keypad .key: 1–9, пусто, 0, стереть */
+const RND = n => `window.__r=Math.random;Math.random=()=>(${n}+.5)/900000;`;   /* код 100 000 + n */
+
+const ME_B = `PROFILES[0].name='Вера';PROFILES[0].avatar='stars';paintMe();REQUEST.name='Соня';REQUEST.avatar='flower';simulateAnswer=function(){};`;
+const REQ_A = `REQUEST.name='Вера';REQUEST.avatar='stars';`;
+/* «В чат»: новый пустой чат с тем, кто в REQUEST (в прототипе он всегда «Катя») */
+const FIN = `finishAdd=function(){clearCells();const n=REQUEST.name,k=CHATS.findIndex(c=>c.name===n);if(k>=0)CHATS.splice(k,1);
+  CHATS.push({avatar:REQUEST.avatar,name:n,last:'',time:'сейчас',unread:0,at:99});renderList();setEmpty(false);
+  $('thread').innerHTML='';popAll();openChat(CHATS.findIndex(c=>c.name===n));};`;
+
+/* «смотри сюда»: элемент появляется на своём месте увеличенным, держится и встаёт в размер с отскоком
+   (свойство scale — отдельно от transform, которым элемент анимирует сам прототип; тень — его собственная) */
+const FOCUS = sel => `(function(){const el=document.querySelector('${sel}');if(!el)return;
+  el.animate([{scale:'1.12',opacity:0},{scale:'1.12',opacity:1,offset:.12},{scale:'1.12',offset:.55,easing:'cubic-bezier(.5,0,.9,.5)'},
+              {scale:'.96',offset:.72,easing:'ease-in-out'},{scale:'1.02',offset:.86,easing:'ease-in-out'},{scale:'1'}],
+    {duration:1700});})();`;
+const PLAY = {
+  async docs(){
+    hl('empty'); await go();
+    await wait(1600);
+    hl('part');
+    for(const d of '1002'){ tap('A', '#s-code .keypad .key', KEY(d)); await wait(380); }
+    await wait(900);
+    tap('A', '#s-code .pad .btn'); await wait(250); hl('short'); await wait(2900);   /* мало цифр: подсказка, кнопка не была серой */
+    tap('A', '#s-code .keypad .key', KEY('9')); await wait(250); hl('clear'); await wait(1900);   /* нажатие гасит ошибку */
+    hl('part'); tap('A', '#s-code .keypad .key', KEY('5')); await wait(1000);
+    tap('A', '#s-code .pad .btn'); await wait(250); hl('ok'); await wait(3000);   /* «Ждём…» */
+  },
+  async intro(){
+    js('A', `setTimeout(()=>chatCar.goTo(0,false),60)`);
+    await go();
+    await wait(1500);
+    /* сплэш растворяется, под ним уже «Чаты» — как в прототипе после входа */
+    js('A', `const sp=$('s-splash');sp.style.transition='opacity 350ms';sp.style.opacity='0';
+      setTimeout(()=>{instant(sp,()=>{sp.classList.remove('show');sp.style.opacity='';});stack.length=0;rootScreen='s-chats';syncUnder();},350);`);
+    await wait(1300);
+    const Y = `(function(){const r=$('chatCar').getBoundingClientRect();return r.top+r.height/2})()`;
+    js('A', `__demo.drag('#chatCar .car-track',${Y},330,-280,2800,'slow',0,1.9)`);   /* медленно — вперёд */
+    await wait(3500);
+    /* быстро — назад: палец смахивает, карусель щёлкает по одной аватарке, каждая встаёт в центр; шаги реже к концу */
+    js('A', `(function(){const y=${Y};__demo.swipe(y,90,280,380);
+      const gaps=[150,170,200,250,320];let n=chatCar.index,k=0;
+      (function next(){ if(n<=0) return; chatCar.goTo(--n); setTimeout(next, gaps[Math.min(k++,gaps.length-1)]); })();})()`);
+    await wait(1500);
+    tap('A', '#s-chats .focus-card'); await wait(3000);
+  },
+  async add(){
+    js('A', REQ_A + FIN); js('B', ME_B + FIN + `setTimeout(()=>chatCar.goTo(4,false),60);`);
+    await wait(900);   /* карусель второго телефона перематывается и карточка дописывается, пока сцена скрыта */
+    await go();
+    await wait(1000);
+    tap('A', '#s-chats .header .circle.accent'); await wait(650);
+    tap('B', '#s-chats .header .circle.accent'); await wait(1000);
+    js('A', RND(295)); tap('A', '#codeBtn'); await wait(300); js('A', 'Math.random=window.__r;');
+    await wait(1100);
+    tap('B', '#s-add .pad .btn'); await wait(900);
+    for(const d of '100295'){ tap('B', '#s-code .keypad .key', KEY(d)); await wait(330); }
+    await wait(550);
+    tap('B', '#s-code .pad .btn'); await wait(1500);              /* Вера: «Ждём…» */
+    js('A', `go('s-confirm')`); await wait(1900);                  /* Соне пришёл запрос с именем и аватаркой */
+    tap('A', '#s-confirm .btn-accent'); await wait(450);           /* «Да, добавить» */
+    js('B', `stopWait();popAll();go('s-done')`); await wait(1900); /* «Чат создан» у обеих */
+    tap('A', '#s-done .btn-accent'); await wait(350);
+    tap('B', '#s-done .btn-accent'); await wait(1300);             /* «В чат» */
+    tap('B', '#msgField'); await wait(400);
+    for(const ch of 'Привет! Это Вера 👋'.match(/./gu)){ js('B', `$('msgField').value+='${ch}';growField($('msgField'))`); await wait(70); }
+    await wait(350);
+    tap('B', '#sendBtn'); await wait(700);
+    js('A', `receiveMsg('Привет! Это Вера 👋')`); await wait(2800);
+  },
+  async delete(){
+    /* обе уже в общем чате: своя короткая переписка вместо демо */
+    const open = (who, mine) => `(function(){const n='${who[0]}',k=CHATS.findIndex(c=>c.name===n);if(k>=0)CHATS.splice(k,1);
+      CHATS.push({avatar:'${who[1]}',name:n,last:'Привет!',time:'15:21',unread:0,at:99});
+      renderList();openChat(CHATS.findIndex(c=>c.name===n));$('thread').innerHTML='';
+      addBubble(${mine ? "'me'" : "'them'"},'Привет! Это Вера 👋','15:20');addBubble(${mine ? "'them'" : "'me'"},'Привет!','15:21');})()`;
+    js('A', open(['Вера', 'stars'], false));
+    js('B', `PROFILES[0].name='Вера';PROFILES[0].avatar='stars';paintMe();` + open(['Соня', 'flower'], true));
+    await wait(700); await go();
+    await wait(1300);
+    tap('A', '#s-chat .navbar .who'); await wait(1300);              /* профиль собеседника */
+    tap('A', '#s-friend .btn.danger'); await wait(3400);              /* «Удалить контакт?» — даём прочитать пояснение */
+    tap('A', '#dlgOk'); await wait(190);                              /* «Удалить» → «Чаты» и тост «Контакт удалён» */
+    js('A', FOCUS('#toast'));                                    /* тост на своём месте увеличен → встаёт в размер */
+    await wait(2300);
+    js('B', `(function(){const c=CHATS.find(c=>c.name==='Соня');c.gone=true;paintChat(c);})();` + FOCUS('#s-chat .chat-gone'));
+    await wait(3900);                                                 /* у Веры: «Этот чат удалили…» увеличена → встаёт в размер */
+  },
+  async carousel(){
+    await go();
+    await wait(1100);
+    for(let n = 0; n < 3; n++){ swipeCar('A', 'chatCar', 'chatCar'); await wait(1150); }
+    tap('A', '#s-chats .focus-card'); await wait(1700);
+    tap('A', '#s-chat .navbar .back'); await wait(1100);
+    tap('A', '#profileBtn'); await wait(1100);
+    tap('A', '#viewSwitch button[data-v=list]'); await wait(900);
+    tap('A', '#s-profile .navbar .back'); await wait(2600);
+  },
+  async avatar(){
+    await go();
+    await wait(1000);
+    swipeCar('A', 'accCar', 'accCar'); await wait(900);
+    swipeCar('A', 'accCar', 'accCar'); await wait(1000);
+    tap('A', '#s-accounts .acc-stage'); await wait(1000);
+    tap('A', '#npName'); await wait(450);
+    for(const ch of 'Миша'){ js('A', `$('npName').value+='${ch}'`); await wait(170); }
+    await wait(600);
+    tap('A', '#s-newprofile .pad .btn'); await wait(250);
+    js('A', `picker.sel='crown';paintPicker();`);   /* свободная — у Сони цветок, у Гриши скейт */
+    await wait(1700);
+    tap('A', '#avaGrid .ava-opt[data-id=butterfly]'); await wait(1000);
+    tap('A', '#avaGrid .ava-opt[data-id=headphones]'); await wait(1100);
+    tap('A', '#avaDone'); await wait(2400);
+  },
+};
+
+let ready = 0, run = 0;
+const go = () => { stage.classList.add('on'); return wait(450); };
+addEventListener('message', e => { if(e.data && e.data.demoReady && ++ready === IDS.length) loop(run); });
+function load(){
+  ready = 0; run++;
+  IDS.forEach(id => fr[id].src = `../proto/index.html?demo=${id}&r=${run}#${START}`);
+}
+async function loop(r){
+  await wait(250);
+  await PLAY[S]();
+  if(r !== run) return;
+  stage.classList.remove('on'); await wait(500);
+  load();
+}
+load();
+</script>
+</body></html>

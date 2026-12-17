@@ -1,0 +1,2374 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head><style>html{scrollbar-width:none}.side-panel,.panel-scrim{transition:none!important}::-webkit-scrollbar{display:none}</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <meta name="theme-color" content="#ffffff">
+    
+    
+    
+    
+    
+    <title>Listing Moderation - Dashboard</title>
+    <style>
+        :root {
+            --primary: #2A90D9;
+            --primary-hover: #2179B7;
+            --secondary: #ECECED;
+            --success: #16a34a;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --danger-soft: #dc6b6b;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-700: #374151;
+            --gray-900: #111827;
+            --border: #ebedf0; /* light, barely-there border for all objects */
+
+            /* Radius scale (see MODERATION_DASHBOARD_DESIGN_SYSTEM.md) */
+            --radius-btn: 20px;   /* buttons — soft, near-pill */
+            --radius-card: 16px;  /* panels/«плашки», harmonious with the button */
+            --radius-input: 10px; /* inputs, selects */
+            --btn-primary-h: 48px; /* primary CTA height */
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* Base font size — everything is rem-based, so this scales the whole UI. */
+        /* Reserve the scrollbar gutter always, so switching between short and tall
+           tabs (few vs many rows) doesn't shift the content width — no horizontal jump. */
+        html { font-size: 15px; scrollbar-gutter: stable; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--gray-50); color: var(--gray-900); line-height: 1.5;
+        }
+
+        .navbar {
+            background: white; border-bottom: 1px solid var(--border);
+            padding: 0 1.5rem; height: 60px; display: flex; align-items: center;
+            gap: 2rem; position: sticky; top: 0; z-index: 100;
+        }
+        .navbar-home { display: flex; align-items: center; }
+        .navbar-icon { height: 30px; width: 30px; display: block; border-radius: 8px; }
+
+        /* Unified section navigation — underline tabs (Listings / Reports / Users) */
+        .nav-tabs { display: flex; gap: 2.25rem; align-self: stretch; align-items: center; }
+        .nav-tab {
+            position: relative; height: 100%; display: flex; align-items: center;
+            font-size: 0.9375rem; font-weight: 500; color: var(--gray-500); text-decoration: none;
+        }
+        .nav-tab:hover { color: var(--gray-900); }
+        .nav-tab.active { color: var(--primary); font-weight: 600; }
+        .nav-tab.active::after {
+            content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+            height: 2px; background: var(--primary); border-radius: 2px;
+        }
+        /* Pending-moderation dot on a nav tab (something awaits a manual verdict). */
+        .nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); flex: 0 0 auto; margin-left: 5px; align-self: center; }
+
+        .navbar-right { display: flex; align-items: center; gap: 0.85rem; margin-left: auto; }
+        .navbar-user { display: flex; align-items: center; gap: 0.85rem; color: var(--gray-700); font-size: 0.875rem; flex: 0 0 auto; }
+        /* Email always on one line — let the field stretch rather than wrap to two rows. */
+        .navbar-user .admin-name { font-weight: 500; white-space: nowrap; }
+        .btn-icon {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 10px;
+            color: var(--gray-500); background: white; cursor: pointer;
+        }
+        .btn-icon:hover { color: var(--gray-900); background: var(--gray-50); }
+        .btn-icon svg { width: 18px; height: 18px; }
+
+        /* Sort: icon button + popup menu (icon stays constant; active option marked) */
+        .sort-dd { position: relative; display: inline-flex; }
+        .sort-menu {
+            display: none; position: absolute; top: 100%; left: 0; margin-top: 0.35rem;
+            background: white; border: 1px solid var(--border); border-radius: 10px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); min-width: 170px; padding: 0.25rem; z-index: 200;
+        }
+        .sort-menu.open { display: block; }
+        .sort-item {
+            display: flex; align-items: center; gap: 0.5rem; width: 100%;
+            padding: 0.45rem 0.55rem; font-size: 0.8125rem; color: var(--gray-700);
+            background: none; border: none; cursor: pointer; text-align: left; border-radius: 8px; white-space: nowrap;
+        }
+        .sort-item:hover { background: var(--gray-50); }
+        .sort-item .ck { width: 15px; height: 15px; flex: none; color: var(--primary); opacity: 0; }
+        .sort-item.active .ck { opacity: 1; }
+
+        /* Full-width content, aligned to the navbar's 1.5rem inset (no side gaps). */
+        .container { margin: 0; padding: 1.5rem; }
+
+        .breadcrumb { display: flex; gap: 0.5rem; font-size: 0.875rem; color: var(--gray-500); margin-bottom: 1rem; }
+        /* Vertical padding (offset by the negative margin) grows the hit area of a crumb
+           from 14px to ~32px tall — the bare text was a hard target to hit. Vertical only:
+           a horizontal overhang would eat into the flex gap and pull the crumb closer to
+           the "/" separator. */
+        .breadcrumb a { color: var(--primary); text-decoration: none; padding: 0.375rem 0; margin: -0.375rem 0; }
+        .breadcrumb a:hover { text-decoration: underline; }
+        /* One-by-one queue: ‹ n of N › at the right end of the breadcrumb row. The negative
+           margins keep the 34px buttons from making the row taller than the crumbs. */
+        .queue-pager { display: flex; align-items: center; gap: 0.35rem; margin: -0.5rem 0 -0.5rem auto; }
+        .queue-pos { font-size: 0.875rem; color: var(--gray-500); white-space: nowrap; min-width: 4.5rem; text-align: center; }
+        .queue-pager .btn-icon.is-off { opacity: 0.4; pointer-events: none; }
+
+        .page-header { margin-bottom: 1.5rem; }
+        .page-title { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.25rem; }
+        .page-subtitle { color: var(--gray-500); font-size: 0.875rem; }
+
+        .card { background: white; border-radius: var(--radius-card); border: 1px solid var(--border); overflow: hidden; }
+        /* A click leaves focus on the button (the language chip, a button that opened a
+           panel) — the ring is for keyboard use only, on desktop as on a phone. */
+        button:focus:not(:focus-visible), a:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible) { outline: none; }
+        /* Block/section title — a heading a step above the table column headers (th 0.8125) so a card title above a table doesn't read as a second header row. See design system. */
+        .card-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 0.9375rem; color: var(--gray-900); }
+        /* Reported listing — tint the card header light red so it reads at a glance */
+        .card-header.reported { background: #fdeaea; border-bottom-color: #f4d3d3; }
+        /* The content language menu drops out of its card on desktop: the card must not clip
+           it (since the listing card's details moved to a card of their own, the head card ends
+           right under the menu). The header then rounds its own top corners. On a phone the
+           menu is a fixed bottom sheet, and the card keeps clipping. */
+        @media (min-width: 769px) {
+            .card:has(.lang-menu) { overflow: visible; }
+            .card:has(.lang-menu) > .card-header:first-child { border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0; }
+        }
+        /* Section label ABOVE a card (full-width table sections) — quiet, like the breadcrumb text, so it doesn't clash with the table's own header row */
+        .section-title { font-size: 0.875rem; font-weight: 400; color: var(--gray-500); margin: 2rem 0 0.75rem; }
+        /* A heading that carries a pill: the two sit on one line, centred. */
+        .section-title-mid { display: flex; align-items: center; gap: 0.5rem; }
+        .card-body { padding: 1.25rem; }
+        /* Two-column detail layout — stacks on narrow screens */
+        .detail-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem; align-items: start; }
+        .detail-left, .detail-right { display: grid; gap: 1.5rem; align-content: start; }
+        /* Wrap wide tables so they scroll horizontally instead of overflowing the card */
+        .table-wrap { overflow-x: auto; }
+        /* Search field with a clear (×) button that shows only when there's text */
+        .search-wrap { position: relative; display: flex; }
+        .filters .search-wrap .form-input { flex: 1 1 auto; min-width: 0; width: auto; padding-right: 2rem; }
+        .search-clear { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%);
+            display: none; align-items: center; justify-content: center; width: 20px; height: 20px;
+            padding: 0; border: none; background: none; color: var(--gray-400); cursor: pointer; }
+        .search-clear svg { width: 14px; height: 14px; }
+        .search-clear:hover { color: var(--gray-600); }
+        .search-wrap input:not(:placeholder-shown) ~ .search-clear { display: inline-flex; }
+        /* A list being re-fetched for a new search (live_search.js): dimmed, still readable. */
+        [data-live-region="results"].is-loading { opacity: 0.55; transition: opacity 0.15s ease; }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 0.375rem;
+            padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500;
+            border-radius: var(--radius-btn); border: none; cursor: pointer; text-decoration: none; transition: all 0.15s;
+        }
+        .btn-primary { background: var(--primary); color: white; min-height: var(--btn-primary-h); padding-left: 1.5rem; padding-right: 1.5rem; justify-content: center; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary { background: white; color: var(--gray-700); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: var(--gray-50); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { opacity: 0.9; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { opacity: 0.9; }
+        .btn-sm { padding: 0.375rem 1.1rem; font-size: 0.8125rem; min-height: 34px; }
+        /* Compact primary (chips row, modals) — not the tall page CTA. */
+        .btn-primary.btn-sm { min-height: 34px; padding-left: 1.1rem; padding-right: 1.1rem; }
+        /* Disabled button (e.g. empty queue) */
+        .btn.btn-disabled { background: var(--gray-100); color: var(--gray-400); border: 1px solid var(--border); pointer-events: none; cursor: default; }
+        .btn:disabled { opacity: 0.6; cursor: default; pointer-events: none; }
+        .btn-spinner { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.4em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: -1px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        /* Action result message (shown near the moderation buttons) */
+        .action-msg { margin-top: 0.75rem; padding: 0.6rem 0.85rem; border-radius: var(--radius-input); font-size: 0.8125rem; }
+        .action-msg-error { background: #fdf2f2; color: #b3423a; border: 1px solid #f4d6d6; }
+        .action-msg-ok { background: #f1faf5; color: #2f7d54; border: 1px solid #cdeadb; }
+        /* Inline informational note (e.g. who gets notified by an action) */
+        .info-note { display: flex; gap: 0.45rem; margin-top: 0.85rem; font-size: 0.75rem; color: var(--gray-500); line-height: 1.45; }
+        .info-note svg { width: 14px; height: 14px; flex: none; margin-top: 1px; color: var(--gray-400); }
+        /* Reporter-notification indicator (reports table) */
+        .notif { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; color: var(--gray-500); white-space: nowrap; }
+        .notif svg { width: 13px; height: 13px; flex: none; color: var(--gray-400); }
+
+        .badge {
+            display: inline-flex; align-items: center; padding: 0.125rem 0.5rem;
+            font-size: 0.75rem; font-weight: 500; border-radius: 9999px;
+        }
+        .badge-pending { background: #fef3c7; color: #92400e; }
+        .badge-reviewed { background: #dbeafe; color: #1e40af; }
+        .badge-resolved { background: #dcfce7; color: #166534; }
+        .badge-dismissed { background: var(--gray-100); color: var(--gray-700); }
+        .badge-listing { background: #ede9fe; color: #5b21b6; }
+        .badge-review { background: #fce7f3; color: #9d174d; }
+        .badge-user { background: #ccfbf1; color: #115e59; }
+        /* Moderation dashboard status badges. LLM verdicts are light + dashed
+           outline; manual decisions are solid filled — so the two are visually
+           distinct at a glance. */
+        .badge-st-pending { background: #fef3c7; color: #92400e; }
+        .badge-st-needs_review { background: #ffedd5; color: #9a3412; }
+        .badge-st-llm_approved { background: #ecfdf5; color: #047857; border: 1px dashed #6ee7b7; }
+        .badge-st-llm_rejected { background: #fef2f2; color: #b91c1c; border: 1px dashed #fca5a5; }
+        .badge-st-manually_approved { background: #16a34a; color: #fff; }
+        .badge-st-manually_rejected { background: #dc2626; color: #fff; }
+        .badge-st-blocked_by_report { background: #7f1d1d; color: #fff; }
+        .badge-st-undefined { background: var(--gray-100); color: var(--gray-500); }
+
+        /* Status = coloured dot + plain text (calm; colour carries meaning, label carries detail) */
+        .stat { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.8125rem; color: var(--gray-700); white-space: nowrap; }
+        .stat::before { content: ''; width: 8px; height: 8px; border-radius: 9999px; background: var(--gray-300); flex: none; }
+        /* green = approved / live */
+        .stat-llm_approved::before, .stat-manually_approved::before, .stat-published::before, .stat-active::before { background: var(--success); }
+        /* red = rejected / blocked / down */
+        .stat-llm_rejected::before, .stat-manually_rejected::before, .stat-blocked_by_report::before, .stat-rejected::before, .stat-blocked::before { background: var(--danger); }
+        /* amber = awaiting action */
+        .stat-pending::before, .stat-needs_review::before { background: var(--warning); }
+        /* gray = undefined / neutral (draft, paused, expired, sold, archived fall through to default) */
+        .stat-undefined::before { background: var(--gray-400); }
+
+        /* Status cell (listing / review) = icon + muted text (quiet, secondary column) */
+        .lstat { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; color: var(--gray-700); white-space: nowrap; }
+        .lstat svg { width: 15px; height: 15px; flex: none; }
+        /* Inline listing meta (likes / views) — muted, next to the status */
+        .lmeta { color: var(--gray-400); font-size: 0.8125rem; display: inline-flex; align-items: center; gap: 0.65rem; margin-left: 0.65rem; }
+        .lmeta span { display: inline-flex; align-items: center; gap: 0.28rem; }
+        .lmeta svg { width: 13px; height: 13px; }
+
+        /* Moderation status = soft-tint pill (prominent — the decision column) */
+        .mstat {
+            display: inline-flex; align-items: center; padding: 0.15rem 0.6rem; border-radius: 9999px;
+            font-size: 0.75rem; font-weight: 400; white-space: nowrap;
+            background: #f5f6f7; border: 1px solid #e5e7eb; color: var(--gray-700);
+        }
+        .mstat-llm_approved, .mstat-manually_approved, .mstat-approved { background: #f1faf5; border-color: #cdeadb; }
+        .mstat-llm_rejected, .mstat-manually_rejected, .mstat-rejected, .mstat-blocked_by_report { background: #fdf2f2; border-color: #f4d6d6; }
+        .mstat-pending, .mstat-needs_review { background: #fdf8ec; border-color: #f0e4c4; }
+        /* report statuses (used in the reports table on the listing page) */
+        .mstat-resolved { background: #f1faf5; border-color: #cdeadb; }
+        .mstat-reviewed { background: #eef4fb; border-color: #cfe0f2; }
+        .mstat-dismissed, .mstat-withdrawn { background: #f5f6f7; border-color: #e5e7eb; }
+        .mstat-closed_review_edited, .mstat-closed_ad_edited, .mstat-closed_review_removed, .mstat-closed_ad_removed { background: #eef4fb; border-color: #cfe0f2; }
+        /* A listing its seller deleted: still in the list, the card is read-only. */
+        .mstat-deleted { white-space: normal; line-height: 1.3; margin: 0.2rem 0; }
+        /* Second pill of a row: wraps inside its column instead of running over the next one. */
+        .mstat-resubmitted { background: #fdeaea; border-color: #f4d3d3; color: #7a2f2f; white-space: normal; line-height: 1.3; margin: 0.2rem 0; }
+        /* A warning banner inside a card: the complaint named a version the
+           author has since replaced. */
+        .report-banner { display: flex; gap: 0.55rem; align-items: flex-start; margin: 0 0 1rem; padding: 0.7rem 0.85rem; border: 1px solid #f4d3d3; background: #fdeaea; border-radius: 8px; font-size: 0.8125rem; line-height: 1.45; color: #7a2f2f; }
+        .report-banner svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+        /* A review its author edited after it was reported: the reported version and
+           the current one as two steps of one history. Red dot and label = what the
+           complaint names; gray = what the moderator decides on now. The line runs
+           from the first dot to the second. Review card and report card. */
+        .edit-tl { margin: 0 0 1.1rem; }
+        .edit-tl-item { position: relative; padding-left: 1.4rem; }
+        .edit-tl-item + .edit-tl-item { margin-top: 1.25rem; }
+        .edit-tl-item::before { content: ""; position: absolute; left: 0; top: 0.3rem; width: 10px; height: 10px; border-radius: 50%; background: var(--gray-400); }
+        .edit-tl-item.is-reported::before { background: var(--danger); }
+        .edit-tl-item.is-reported::after { content: ""; position: absolute; left: 4px; top: calc(0.3rem + 13px); bottom: calc(-1.55rem + 3px); width: 2px; background: var(--gray-200); }
+        .edit-tl-label { font-size: 0.75rem; font-weight: 600; color: var(--gray-900); margin-bottom: 0.3rem; }
+        .edit-tl-item.is-reported .edit-tl-label { color: var(--danger); }
+        .edit-tl-label .text-muted { font-weight: 400; }
+        .edit-tl-stars { letter-spacing: 1px; font-size: 0.8rem; margin-bottom: 0.15rem; }
+        .edit-tl-text { font-size: 0.9375rem; color: var(--gray-900); line-height: 1.6; margin: 0; white-space: pre-wrap; }
+        .edit-tl-note { margin: 0; font-size: 0.8125rem; color: var(--gray-500); }
+        .edit-tl-hint { margin: -0.4rem 0 1.1rem; font-size: 0.75rem; color: var(--gray-500); }
+
+        /* Listing photos — thumbnail grid (up to 10) + tap-to-open lightbox */
+        .photo-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+        .photo-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; transition: opacity 0.15s; }
+        .photo-thumb:hover { opacity: 0.82; }
+        .lightbox { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(17,24,39,0.85); align-items: center; justify-content: center; }
+        .lightbox.open { display: flex; }
+        .lightbox img { max-width: 90vw; max-height: 85vh; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.45); }
+        .lb-btn { position: absolute; background: rgba(255,255,255,0.14); color: #fff; border: none; width: 44px; height: 44px; border-radius: 9999px; font-size: 1.5rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .lb-btn:hover { background: rgba(255,255,255,0.26); }
+        .lb-close { top: 1.25rem; right: 1.25rem; }
+        .lb-prev { left: 1.25rem; top: 50%; transform: translateY(-50%); }
+        .lb-next { right: 1.25rem; top: 50%; transform: translateY(-50%); }
+        .lb-counter { position: absolute; bottom: 1.25rem; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.8); font-size: 0.8125rem; }
+        /* Double-click / double-tap zooms the photo in place; the next photo starts unzoomed. */
+        .lightbox img { transition: transform 0.2s; cursor: zoom-in; touch-action: pan-y pinch-zoom; }
+        .lightbox img.zoom { transform: scale(2); cursor: zoom-out; }
+        .lightbox.single .lb-prev, .lightbox.single .lb-next, .lightbox.single .lb-counter { display: none; }
+
+        /* Compact key-value list (listing facts on the detail card) */
+        .kv { display: grid; gap: 0.45rem 1rem; }
+        .kv > div { display: grid; grid-template-columns: 120px 1fr; align-items: baseline; }
+        .kv dt { color: var(--gray-500); font-size: 0.8125rem; }
+        .kv dd { margin: 0; color: var(--gray-900); font-size: 0.8125rem; }
+        /* A row carrying a pill sits on the centre line instead of the baseline:
+           the pill is taller than the text, and baseline alignment would hang it
+           below the label. */
+        .kv > div:has(> dd .mstat, > dd .od-badge) { align-items: center; }
+        .kv > div:has(> dd .mstat, > dd .od-badge) > dd { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.45rem; }
+        /* "Overdue" beside a date. Says what is wrong in words rather than
+           colouring the date, which leaves the reader to guess. */
+        .od-badge { display: inline-flex; align-items: center; gap: 0.3rem;
+                    padding: 0.1rem 0.5rem; border-radius: 9999px; font-size: 0.75rem;
+                    background: #fdf8ec; border: 1px solid #f0e4c4; color: #8a6d1f; }
+        .od-badge svg { width: 12px; height: 12px; }
+        /* User avatar — initials circle */
+        .avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 40%; background: var(--gray-100); color: var(--gray-700); font-size: 0.75rem; font-weight: 600; flex: none; }
+        .avatar-lg { width: 56px; height: 56px; font-size: 1.125rem; }
+        /* Karma score (admin-only) — tinted by trust level */
+        .karma { font-weight: 600; color: var(--gray-900); }
+        .karma-low { color: var(--danger); }
+        .karma-mid { color: var(--warning); }
+        /* Copy-to-clipboard icon button (e.g. owner ID) */
+        .copy-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; margin-left: 0.3rem; border: none; background: none; color: var(--gray-400); cursor: pointer; vertical-align: -4px; border-radius: 4px; }
+        .copy-btn:hover { color: var(--gray-700); background: var(--gray-100); }
+        .copy-btn svg { width: 14px; height: 14px; }
+        /* IDs: full on desktop, first 8 characters on a phone (short_id filter). */
+        .id-short { display: none; }
+        /* Distinct sub-sections inside the listing card (Attributes, Description) */
+        .detail-section { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+        .detail-section-label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gray-500); margin-bottom: 0.5rem; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.87rem 1rem; font-size: 0.8125rem; text-align: left; border-bottom: 1px solid var(--border); }
+        /* Header keeps its full-width separator; the last body row drops its line (no trailing rule) */
+        tbody tr:last-child td { border-bottom: none; }
+        th {
+            font-weight: 600; font-size: 0.8125rem;
+            color: var(--gray-900); background: transparent;
+            text-transform: none; letter-spacing: normal;
+        }
+        tbody tr:hover { background: var(--gray-50); }
+        /* Sortable column headers — click to sort, caret shows direction */
+        th.th-sort { cursor: pointer; user-select: none; white-space: nowrap; }
+        th.th-sort:hover { color: var(--primary); }
+        .th-caret { display: inline-block; width: 0; height: 0; margin-left: 0.3rem; vertical-align: middle;
+            border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--gray-300); }
+        th.th-sort:hover .th-caret { border-top-color: var(--gray-400); }
+        th.th-sort.desc .th-caret { border-top-color: var(--primary); }
+        th.th-sort.asc .th-caret { border-top: none; border-bottom: 5px solid var(--primary); }
+        /* Static (non-interactive) tables — no hover affordance (e.g. history log) */
+        .no-row-hover tbody tr:hover { background: transparent; }
+        /* Reported marker (flag before the title) instead of a whole column */
+        .report-flag { display: inline-flex; vertical-align: -2px; margin-right: 0.4rem; color: var(--danger); }
+        .report-flag svg { width: 14px; height: 14px; }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.375rem; color: var(--gray-700); }
+        .form-input, .form-textarea, .form-select {
+            width: 100%; padding: 0.5rem 0.75rem; font-size: 0.875rem; font-family: inherit;
+            border: 1px solid var(--border); border-radius: var(--radius-input); background: white;
+        }
+        .form-input::placeholder, .form-textarea::placeholder { color: var(--gray-500); }
+        .form-input:focus, .form-textarea:focus, .form-select:focus {
+            outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(42,144,217,0.15);
+        }
+        /* Select showing its placeholder (empty option) reads muted gray, like the filter selects */
+        .form-select.ph-muted:has(option[value=""]:checked) { color: var(--gray-500); }
+        /* Validation state (soft red, replaces the native bubble) */
+        .form-input.invalid, .form-textarea.invalid, .form-select.invalid { border-color: var(--danger-soft); }
+        .form-input.invalid:focus, .form-textarea.invalid:focus, .form-select.invalid:focus {
+            border-color: var(--danger-soft); box-shadow: 0 0 0 3px rgba(220,107,107,0.15);
+        }
+        /* Inline field error under the control (same pattern as login) */
+        .field-error { display: none; margin-top: 0.375rem; font-size: 0.75rem; color: var(--danger-soft); }
+        .field-error.show { display: block; }
+        /* Person name rendered as a link in a detail row — subtle underline on hover, no inline JS. */
+        .person-link { color: inherit; text-decoration: none; }
+        .person-link:hover { text-decoration: underline; }
+        /* Custom dropdown chevron (same soft gray glyph as the Services button) */
+        .form-select {
+            appearance: none; -webkit-appearance: none; padding-right: 2.25rem;
+            background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='5%208%2014%208'%20fill='none'%20stroke='%239ca3af'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolyline%20points='6%209%2012%2015%2018%209'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 0.85rem center; background-size: 12px 8px;
+        }
+        .form-textarea { min-height: 100px; resize: vertical; }
+
+        /* Field with an inline label prefix (label lives inside the control) */
+        .inp-wrap {
+            position: relative;
+            display: inline-flex; align-items: center; gap: 0.4rem; height: 34px;
+            padding: 0 0.75rem; border: 1px solid var(--border);
+            border-radius: var(--radius-input); background: white;
+        }
+        .inp-wrap:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(42,144,217,0.15); }
+        /* Prefix label overlays the field (absolute) so showing/hiding it never changes width */
+        .inp-prefix { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 0.8125rem; color: var(--gray-500); white-space: nowrap; }
+        /* On focus, drop the "Date from" label so only the native edit (dd.mm.yyyy) shows */
+        .inp-wrap:has(input:focus) .inp-prefix { display: none; }
+        .inp-wrap input { border: none; outline: none; background: none; padding: 0; font-size: 0.8125rem; color: var(--gray-700); }
+        /* All filter controls share the 38px height of the date wrappers */
+        .filters .form-select, .filters .form-input { height: 34px; }
+        /* Responsive filters: controls keep content width and shrink under it;
+           only the search grows to absorb extra space. Text ellipsizes when tight. */
+        .filters > * { min-width: 0; }
+        .filters .form-select, .filters .form-input { flex: 0 1 auto; min-width: 0; width: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .filters .date-range { flex: 0 1 auto; min-width: 0; }
+        /* A filter locked by the active chip (tab) — shown disabled/greyed */
+        .form-select:disabled { opacity: 0.7; cursor: not-allowed; background: var(--gray-50); color: var(--gray-500); }
+        .filters .date-range .inp-wrap { min-width: 0; }
+        /* Unify the whole filter row with the Date fields: 0.8125rem text;
+           search placeholder gray-500 like the "Date from" prefix */
+        .filters .form-select, .filters .form-input { font-size: 0.8125rem; color: var(--gray-700); }
+        .filters .form-input::placeholder { color: var(--gray-500); opacity: 1; }
+        /* Hide the native dd.mm.yyyy hint until the field has a value or is focused */
+        .inp-wrap input.date-empty:not(:focus)::-webkit-datetime-edit { opacity: 0; }
+        /* Custom feather-style calendar icon (soft gray) — native indicator made transparent but still clickable */
+        .inp-wrap input[type="date"] {
+            background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%239ca3af'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='4'%20width='18'%20height='18'%20rx='2'/%3E%3Cline%20x1='16'%20y1='2'%20x2='16'%20y2='6'/%3E%3Cline%20x1='8'%20y1='2'%20x2='8'%20y2='6'/%3E%3Cline%20x1='3'%20y1='10'%20x2='21'%20y2='10'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right center; background-size: 15px; padding-right: 21px;
+        }
+        .inp-wrap input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
+        /* Date range: "from – to" with a dash */
+        .date-range { display: inline-flex; align-items: center; gap: 0.5rem; }
+        .date-dash { color: var(--gray-300); }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card {
+            background: white; border: 1px solid var(--border);
+            border-radius: var(--radius-card); padding: 1rem; text-align: center;
+        }
+        .stat-number { font-size: 2rem; font-weight: 700; }
+        .stat-label { font-size: 0.875rem; color: var(--gray-500); }
+
+        /* Chip filters with counts (quick presets over a list) */
+        .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+        .chip {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            padding: 0.55rem 1.1rem; border-radius: 9999px; border: 1px solid var(--border);
+            background: white; color: var(--gray-700); font-size: 0.875rem; font-weight: 500;
+            text-decoration: none; cursor: pointer;
+        }
+        .chip:hover { background: var(--gray-50); }
+        .chip.active { background: #fff; color: var(--gray-900); border-color: var(--primary); }
+        .chip-ico { width: 15px; height: 15px; flex: none; opacity: 0.75; }
+        .chip.active .chip-ico { opacity: 1; }
+        /* Count only on WORK chips — same colour as the label, bold for emphasis. */
+        .chip-count { font-weight: 700; }
+        .chips-sep { width: 1px; align-self: stretch; background: var(--gray-200); margin: 0.15rem 0.3rem; }
+
+        .filters { display: flex; gap: 0.75rem; margin: 2.25rem 0 0.75rem; flex-wrap: wrap; align-items: flex-end; }
+        .filter-group { display: flex; flex-direction: column; gap: 0.25rem; }
+        .filter-label { font-size: 0.75rem; color: var(--gray-500); }
+
+        .text-muted { color: var(--gray-500); }
+        .text-danger { color: var(--danger); }
+        .mt-2 { margin-top: 0.5rem; }
+        .mt-3 { margin-top: 0.75rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mb-3 { margin-bottom: 0.75rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .d-flex { display: flex; }
+        .align-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; }
+
+        .pagination { display: flex; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
+        .pagination a, .pagination span {
+            padding: 0.375rem 0.75rem; border: 1px solid var(--border);
+            border-radius: 0.375rem; font-size: 0.875rem; text-decoration: none; color: var(--gray-700);
+        }
+        .pagination a:hover { background: var(--gray-50); }
+        .pagination .active { background: var(--primary); color: white; border-color: var(--primary); }
+        .pagination .disabled { color: var(--gray-300); cursor: not-allowed; }
+
+        .empty-state { text-align: center; padding: 3.5rem 1.5rem; color: var(--gray-500); }
+        .empty-ico { width: 40px; height: 40px; color: var(--gray-300); margin-bottom: 0.75rem; }
+        .empty-illo { width: 150px; height: auto; margin-bottom: 1.25rem; }
+        .empty-title { font-size: 1rem; font-weight: 600; color: var(--gray-700); margin-bottom: 0.25rem; }
+        .empty-text { font-size: 0.875rem; color: var(--gray-500); }
+
+        .services-dropdown { position: relative; }
+        .services-dropdown-btn { min-height: 34px; padding-left: 1.1rem; padding-right: 1.1rem; }
+        /* Chevron cropped to the glyph (viewBox 5 8 14 8) so it has no internal
+           whitespace — keeps the button's left/right padding optically even. */
+        .services-dropdown-btn .chev { width: 10px; height: 6px; color: var(--gray-400); }
+        .sec-toggle .chev { transition: transform 0.15s; color: var(--gray-400); flex: none; }
+        .sec-toggle.collapsed .chev { transform: rotate(-90deg); }
+        .services-dropdown-menu {
+            display: none; position: absolute; top: 100%; right: 0;
+            background: white; border: 1px solid var(--border); border-radius: 0.375rem;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); min-width: 180px; z-index: 200;
+            padding: 0.25rem 0; max-height: 400px; overflow-y: auto;
+        }
+        .services-dropdown:hover .services-dropdown-menu,
+        .services-dropdown-menu:hover { display: block; }
+        .services-dropdown-menu a {
+            display: block; padding: 0.375rem 0.75rem; font-size: 0.8125rem;
+            color: var(--gray-700); text-decoration: none; white-space: nowrap;
+        }
+        .services-dropdown-menu a:hover { background: var(--gray-50); color: var(--primary); }
+        .services-dropdown-menu { min-width: 230px; }
+        .svc-title {
+            padding: 0.5rem 0.75rem 0.125rem; font-size: 0.6875rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.05em; color: var(--gray-500);
+        }
+        /* Whole row (name) → Admin; API is a separate tap target at the end. */
+        .svc-row { display: flex; align-items: stretch; font-size: 0.8125rem; }
+        .svc-row .svc-row-main { flex: 1; color: var(--gray-700); }
+        /* All rows uniform — the current service is not singled out (per Tati). */
+        .svc-row .svc-api { flex: none; font-size: 0.75rem; color: var(--primary); border-left: 1px solid var(--border); }
+
+        .truncate { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* Info icon with hover tooltip (e.g. AI decline explanation) */
+        .info-icon {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 1rem; height: 1rem; margin-left: 0.25rem; border-radius: 9999px;
+            color: var(--primary); cursor: help; font-size: 0.9rem; position: relative; vertical-align: middle;
+        }
+        .info-icon[data-tip]:hover::after {
+            content: attr(data-tip);
+            position: absolute; left: 1.25rem; top: 50%; transform: translateY(-50%);
+            background: var(--gray-900); color: #fff; padding: 0.5rem 0.625rem;
+            border-radius: 0.375rem; font-size: 0.75rem; line-height: 1.4; font-weight: 400;
+            white-space: normal; width: max-content; max-width: 340px; z-index: 300;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2); pointer-events: none; text-align: left;
+        }
+
+        /* Phone-only pieces of the navbar, hidden on desktop. The panel holding the
+           tabs and the account controls is display:contents here, so its children lay
+           out in the navbar row as if it were not there. */
+        .navbar-title, .navbar-burger, .panel-head, .panel-scrim, .navbar-logout-label,
+        .filter-toggle, .filter-apply, .fp-ui, .m-label, .m-only { display: none; }
+        /* A short message at the bottom of the screen (dashToast). */
+        .dash-toast { position: fixed; left: 50%; bottom: 6rem; z-index: 1100; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+                      background: var(--gray-900); color: white; font-size: 0.8125rem; padding: 0.55rem 1rem; border-radius: 9999px;
+                      transition: opacity 0.2s, transform 0.2s; white-space: nowrap; }
+        .dash-toast.on { opacity: 1; transform: translate(-50%, 0); }
+        .nav-panel, .filter-panel, .filter-panel-body, .filter-panel-foot { display: contents; }
+        /* Sort stays first in the filter row on desktop although it sits inside the panel. */
+        .filters .sort-dd { order: -1; }
+        .queue-cta { margin-left: auto; min-height: 38px; }
+        .cta-bar { display: contents; }
+
+        /* ── Phones (≤768px). All mobile rules live in this one block. ──
+           .stats-grid is still used by the Reports screen — drop it once Reports moves to chips. */
+        @media (max-width: 768px) {
+            .container { padding: 0.75rem; }
+            .stats-grid { grid-template-columns: 1fr; }
+            th, td { padding: 0.5rem; }
+            .page-title { font-size: 1.125rem; }
+
+            /* iOS zooms the page into any field under 16px on focus — every field, every screen. */
+            input, select, textarea { font-size: 16px !important; }
+            /* …but a placeholder can be smaller — iOS looks at the typed text only. */
+            input::placeholder, textarea::placeholder { font-size: 0.875rem; }
+
+            /* Navbar: logo · section name · menu button */
+            .navbar { height: 56px; padding: 0 0.25rem 0 0.75rem; gap: 0.5rem; }
+            .navbar-title { display: block; flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 600;
+                            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .navbar-burger { display: inline-flex; align-items: center; justify-content: center; position: relative;
+                             width: 44px; height: 44px; flex: none; padding: 0; border: none; border-radius: 12px;
+                             background: none; color: var(--gray-700); cursor: pointer; }
+            .navbar-burger svg { width: 22px; height: 22px; }
+            .navbar-burger .nav-dot { position: absolute; top: 10px; right: 9px; margin: 0; border: 1.5px solid white; width: 8px; height: 8px; }
+            /* Only the section lists offer the menu; cards and queues go back through "‹ …". */
+            body:not(.page-list) .navbar-burger { display: none; }
+
+            /* Side panels (sections menu, filters) — slide in from the right, the side their
+               buttons are on. visibility:hidden while closed keeps them out of the tab order. */
+            .side-panel { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0;
+                          width: 84%; max-width: 340px; background: white; z-index: 210;
+                          transform: translateX(100%); visibility: hidden;
+                          transition: transform 0.25s cubic-bezier(.2,.8,.2,1), visibility 0s linear 0.25s; }
+            .side-panel.is-open { transform: none; visibility: visible; transition: transform 0.25s cubic-bezier(.2,.8,.2,1); }
+            body.panel-open { overflow: hidden; }
+            .panel-scrim { display: block; position: fixed; inset: 0; z-index: 205; background: rgba(17,24,39,0.4);
+                           opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+            .side-panel.is-open + .panel-scrim { opacity: 1; pointer-events: auto; }
+            .panel-head { display: flex; align-items: center; justify-content: space-between; height: 56px; flex: none;
+                          padding: 0 0.5rem 0 1rem; border-bottom: 1px solid var(--border); font-weight: 600; }
+            .panel-close { width: 44px; height: 44px; border: none; }
+
+            .nav-tabs { flex-direction: column; align-items: stretch; align-self: auto; gap: 0; flex: 1; overflow-y: auto; padding-top: 0.4rem; }
+            .nav-tab { height: 52px; padding: 0 1rem; }
+            .nav-tab.active { background: #f2f8fd; }
+            .nav-tab.active::after { display: none; }
+            .nav-tab .nav-dot { margin-left: auto; }
+
+            /* Services is a desktop tool; the account sits at the foot of the panel. */
+            .services-dropdown { display: none; }
+            .navbar-right { margin-left: 0; flex: none; flex-direction: column; align-items: stretch; gap: 0;
+                            padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+            .navbar-user { flex-direction: column; align-items: stretch; gap: 0.25rem; }
+            .navbar-user .admin-name { overflow: hidden; text-overflow: ellipsis; }
+            .navbar-logout { width: 100%; height: 48px; justify-content: flex-start; gap: 0.75rem; border: none;
+                             color: var(--danger); font-size: 0.9375rem; font-weight: 500; }
+            .navbar-logout-label { display: inline; }
+
+            /* Chips: one row that scrolls sideways; the fade on the right says there is more. */
+            /* padding-block + negative margin: the row scrolls sideways, and a scroller clips
+               vertically as well — without the room the active chip's bottom border is cut. */
+            .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: 1 1 100%; min-width: 0;
+                     padding-block: 2px; margin-block: -2px;
+                     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+                     mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+            .chips::-webkit-scrollbar { display: none; }
+            .chips::after { content: ''; flex: 0 0 0.6rem; }   /* the last chip clears the fade */
+            .chip { flex: none; white-space: nowrap; min-height: 40px; }
+
+            /* List head: the section name is already in the navbar; the queue button is pinned
+               to the bottom, in thumb reach, and the page leaves room for it. */
+            .list-head .page-title { display: none; }
+            .list-head { margin-bottom: 0 !important; }
+            /* The bar holds the button and runs to the bottom edge — past the home indicator and
+               whatever height the browser's own toolbar leaves when it hides. */
+            .cta-bar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+                       padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom));
+                       background: white; border-top: 1px solid var(--border); }
+            .cta-bar:not(:has(.btn)) { display: none; }
+            /* .btn + class: two classes, so the compact .btn-primary.btn-sm does not win the height. */
+            .btn.queue-cta, .btn.pin-cta { display: flex; width: 100%; margin: 0; min-height: 48px; padding: 0 1.25rem;
+                                           justify-content: center; font-size: 0.9375rem; }
+            .container:has(.cta-bar .btn) { padding-bottom: 6rem; }
+            .m-hide { display: none !important; }
+            .id-full { display: none; }
+            /* Pull to refresh (js/pull_refresh.js): the browser's own is off, the strip under
+               the navbar grows with the pull; the ring fills, then spins while reloading. */
+            html { overscroll-behavior-y: contain; }
+            div.ptr { display: flex; align-items: center; justify-content: center; height: 0; overflow: hidden; background: var(--gray-50); }
+            .ptr.is-settling { transition: height .2s ease-out; }
+            .ptr-ring { width: 24px; height: 24px; flex: none; transform: rotate(-90deg); }
+            .ptr-ring circle { fill: none; stroke-width: 2.5; }
+            .ptr-track { stroke: var(--gray-200); }
+            .ptr-arc { stroke: var(--primary); stroke-linecap: round; stroke-dasharray: 56.55; stroke-dashoffset: 56.55; }
+            .ptr.is-loading .ptr-arc { stroke-dashoffset: 42 !important; }
+            .ptr.is-loading .ptr-ring { animation: spin .8s linear infinite; }
+            .id-short { display: inline; }
+            /* Breadcrumbs fold into one "‹ parent" link — the nearest crumb, same dashBack. */
+            .breadcrumb > * { display: none; }
+            .breadcrumb > a:last-of-type { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; margin: -0.5rem 0; padding: 0; font-weight: 500; }
+            .breadcrumb > a:last-of-type::before { content: '‹'; font-size: 1.35rem; line-height: 1; }
+            .breadcrumb > a:last-of-type, .breadcrumb > a:last-of-type:hover { text-decoration: none; }
+            .breadcrumb > a:last-of-type:active { opacity: 0.6; }
+            /* The queue pager, moved into the navbar by the script */
+            .navbar .queue-pager { margin: 0; gap: 0; }
+            .navbar .queue-pager .btn-icon { width: 40px; height: 40px; border: none; }
+            .navbar .queue-pos { min-width: 3.25rem; font-size: 0.8125rem; }
+            /* Desktop-only choices, greyed on a phone; tapping says where they live. */
+            .fp-off { opacity: 0.45; }
+
+            /* Filter row: search + filter button; everything else is in the side panel. */
+            .filters { margin: 0.75rem 0 0.5rem; gap: 0.5rem; }
+            .filters .search-wrap .form-input { height: 44px; }
+            .filter-toggle { display: inline-flex; align-items: center; justify-content: center; position: relative; flex: none;
+                             width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-input);
+                             background: white; color: var(--gray-700); cursor: pointer; }
+            .filter-toggle svg { width: 19px; height: 19px; }
+            .filter-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px;
+                            border-radius: 9px; background: var(--primary); color: white; font-size: 0.6875rem; font-weight: 700;
+                            display: inline-flex; align-items: center; justify-content: center; }
+            .filter-count[hidden] { display: none; }
+            .filter-panel-body { display: block; flex: 1; overflow-y: auto; padding: 0.25rem 1rem 1rem; }
+            .filter-panel-foot { display: flex; flex: none; gap: 0.5rem; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+                                 border-top: 1px solid var(--border); }
+            .filter-panel-foot .btn { flex: 1; justify-content: center; min-height: 48px; font-size: 0.9375rem; }
+            .filter-apply { display: inline-flex; }
+            /* The native controls stay in the form (they are what gets submitted) but the
+               phone shows the chips / list / calendar built from them. */
+            .fp-native { display: none !important; }
+            .fp-ui { display: block; }
+            .fp-sec { padding-top: 1rem; }
+            .fp-label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gray-500); margin-bottom: 0.5rem; }
+            .fp-hint { font-size: 0.75rem; color: var(--gray-500); margin-top: 0.4rem; line-height: 1.4; }
+            .fp-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+            .fp-chips button { min-height: 36px; padding: 0 0.85rem; border-radius: 9999px; border: 1px solid var(--border); background: white;
+                               font-size: 0.8125rem; font-weight: 500; color: var(--gray-700); cursor: pointer; }
+            .fp-chips button[aria-pressed="true"] { border-color: var(--primary); color: var(--gray-900); background: #f2f8fd; }
+            .fp-chips button:disabled { opacity: 0.45; cursor: not-allowed; }
+            .fp-list { border: 1px solid var(--border); border-radius: var(--radius-input); overflow: hidden; }
+            .fp-list-head { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem;
+                            border: none; background: white; font-size: 0.875rem; color: var(--gray-900); text-align: left; cursor: pointer; }
+            .fp-list-head span { flex: 1; min-width: 0; }
+            .fp-list-head svg { width: 16px; height: 16px; color: var(--gray-400); transition: transform 0.15s; }
+            .fp-list-head[aria-expanded="true"] svg { transform: rotate(180deg); }
+            .fp-list-body { border-top: 1px solid var(--border); padding: 0 0.75rem; }
+            .fp-list-body label { display: flex; align-items: center; gap: 0.7rem; min-height: 44px; padding: 0.3rem 0;
+                                  border-bottom: 1px solid var(--border); font-size: 0.8125rem; cursor: pointer; }
+            .fp-list-body label:last-child { border-bottom: none; }
+            /* Sort: the popup menu becomes a two-way switch inside the panel */
+            .filter-panel .sort-dd { display: block; padding-top: 1rem; }
+            .filter-panel .sort-dd > .btn-icon { display: none; }
+            .filter-panel .sort-menu { display: flex; position: static; margin: 0; padding: 3px; gap: 0; border: none; box-shadow: none;
+                                       background: var(--gray-100); border-radius: 12px; min-width: 0; }
+            .filter-panel .sort-item { flex: 1; justify-content: center; height: 38px; border-radius: 9px; }
+            .filter-panel .sort-item .ck { display: none; }
+            .filter-panel .sort-item.active { background: white; color: var(--gray-900); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+            /* Date: presets, then an inline range calendar for "Custom…" */
+            .fp-cal { margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 14px; padding: 0.5rem 0.5rem 0.6rem; }
+            .fp-cal[hidden] { display: none; }
+            .fp-cal-sum { font-size: 0.8125rem; color: var(--gray-500); padding: 0.1rem 0.35rem 0.25rem; }
+            .fp-cal-sum b { color: var(--gray-900); font-weight: 600; }
+            .fp-cal-head { display: flex; align-items: center; }
+            .fp-cal-head b { flex: 1; text-align: center; font-size: 0.875rem; }
+            .fp-cal-head button { width: 44px; height: 44px; border: none; background: none; color: var(--gray-700); cursor: pointer; font-size: 1.25rem; }
+            .fp-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+            .fp-cal-dow { font-size: 0.6875rem; color: var(--gray-400); text-align: center; padding: 0.25rem 0; }
+            .fp-day { height: 40px; border: none; background: none; font-size: 0.875rem; color: var(--gray-900); cursor: pointer; position: relative; padding: 0; }
+            .fp-day span { position: relative; z-index: 1; display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 50%; }
+            .fp-day:disabled { color: var(--gray-300); cursor: default; }
+            .fp-day.today span { box-shadow: inset 0 0 0 1px var(--gray-300); }
+            .fp-day.in::before, .fp-day.start::before, .fp-day.end::before { content: ''; position: absolute; top: 2px; bottom: 2px; left: 0; right: 0; background: #e6f1fb; }
+            .fp-day.start::before { left: 50%; }
+            .fp-day.end::before { right: 50%; }
+            .fp-day.start.end::before { display: none; }
+            .fp-day.start span, .fp-day.end span { background: var(--primary); color: white; box-shadow: none; font-weight: 600; }
+
+            /* Lists: every table row becomes a card. Cells carry a role — c-title (first line),
+               c-sub (grey line, "·" between), c-text (up to two lines), c-tag (pill) and
+               c-date (right of the pill); c-hide stays desktop-only. */
+            .list-card { background: none; border: none; border-radius: 0; overflow: visible; }
+            .list-card .table-wrap { overflow: visible; }
+            .list-card table, .list-card tbody { display: block; }
+            .list-card thead, .list-card colgroup { display: none; }
+            .list-card tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; margin-bottom: 0.5rem;
+                            padding: 0.75rem 0.85rem; background: white; border: 1px solid var(--border); border-radius: 14px; }
+            .list-card tr::after { content: ''; order: 3; flex-basis: 100%; height: 0; }   /* pills start a new line */
+            .list-card td { display: block; padding: 0; border: none; min-width: 0; }
+            .list-card td.c-title { order: 0; flex: 1 0 100%; font-size: 0.875rem; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+            .list-card td.c-sub { order: 1; font-size: 0.75rem; color: var(--gray-500); max-width: 100%; }
+            /* "·" between the grey items that are actually shown — an empty first one must not
+               leave the line starting with a dot. */
+            .list-card td.c-sub:not(.c-empty) ~ td.c-sub:not(.c-empty, .c-from, .c-to)::before { content: '·'; margin-right: 0.4rem; color: var(--gray-400); }
+            /* A cell the template marked empty (it would print "—") is not shown on a phone. */
+            .list-card td.c-empty { display: none; }
+            .list-card td.c-sub .lstat { font-size: 0.75rem; color: var(--gray-500); }
+            .list-card td.c-text { order: 2; flex: 1 0 100%; font-size: 0.8125rem; color: var(--gray-700); }
+            .list-card td.c-tag { order: 4; }
+            .list-card td.c-date { order: 5; margin-left: auto; font-size: 0.6875rem; }
+            .list-card td.c-hide { display: none; }
+            /* Review card: the text leads; under it one grey line "author → listing" with the
+               date on the right (the listing gives way first); rating and posting status join
+               the moderation pill below. */
+            .list-card td.c-lead { order: -1; font-size: 0.875rem; color: var(--gray-900); }
+            .list-card td.c-from { flex: 0 1 auto; max-width: 45%; }
+            .list-card td.c-to { order: 2; flex: 1 1 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+            .list-card td.c-to::before { content: '→'; margin-right: 0.4rem; color: var(--gray-400); }
+            .list-card td.c-aside { order: 2; flex: none; padding-left: 0.4rem; }
+            .list-card td.c-tag .lstat, .list-card td.c-rating { font-size: 0.75rem; color: var(--gray-500); }
+            .list-card td.c-rating { margin-right: 0.25rem; }
+            /* User card: everything under the name starts where the name does, not under
+               the avatar (32px + the 0.6rem gap in the title cell). */
+            .list-card tr:has(> td.c-title .avatar) { padding-left: calc(0.85rem + 32px + 0.6rem); }
+            .list-card tr:has(> td.c-title .avatar) > td.c-title { margin-left: calc(-32px - 0.6rem); flex-basis: calc(100% + 32px + 0.6rem); }
+            .m-label { display: inline; }
+
+            /* Listing / review card: the columns dissolve and the cards stack in the order the
+               moderator reads them — what it is, what people complained about, what the LLM
+               said, the details, then the history. The decision sits pinned below. */
+            .detail-flow { display: flex; flex-direction: column; gap: 0.75rem; }
+            /* Scoped to .detail-flow: the report card uses .detail-cols too, and keeps its columns' gap. */
+            .detail-flow .detail-cols, .detail-flow .detail-left, .detail-flow .detail-right { display: contents; }
+            .detail-head { order: 1; }
+            .detail-reports { order: 2; }
+            .detail-llm { order: 3; }
+            .detail-facts { order: 4; }
+            .detail-decide { order: 5; }
+            .detail-history { order: 6; }
+            .detail-flow .section-title { margin: 0.5rem 0 0.5rem; }
+            .detail-flow .card-body { padding: 1rem; }
+            .kv > div { grid-template-columns: 104px 1fr; }
+            .kv dd { overflow-wrap: anywhere; min-width: 0; }
+            /* Photos: a strip that scrolls sideways, each about half the screen wide */
+            .detail-flow .photo-grid { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+                                       margin: 0 -1rem 0.9rem; padding: 0 1rem; gap: 0.5rem; }
+            .detail-flow .photo-grid::-webkit-scrollbar { display: none; }
+            /* Each photo is a <picture>: its <source media> hands the phone the 480px-high file
+               (the CDN sizes by height, so a srcset w-descriptor would mislead the browser). */
+            .detail-flow .photo-grid > picture { flex: none; width: 53%; scroll-snap-align: start; }
+            .detail-flow .photo-grid > picture > .photo-thumb { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 12px; }
+            /* Long LLM explanation: three lines, "More" added by the script when it is cut. */
+            .clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+            .clamp-3.is-open { display: block; }
+            .clamp-more { border: none; background: none; padding: 0.35rem 0 0; min-height: 32px; color: var(--primary); font-size: 0.8125rem; font-weight: 500; cursor: pointer; }
+
+            /* Decision buttons pinned to the bottom, two wide buttons in thumb reach. */
+            .decide-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; flex-wrap: nowrap !important; gap: 0.75rem !important;
+                          padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom)); background: white; border-top: 1px solid var(--border); }
+            .decide-bar .btn { flex: 1; justify-content: center; min-height: 48px; font-size: 0.9375rem; }
+            .container:has(.decide-bar) { padding-bottom: 6rem; }
+            /* Bottom sheets (reason, sanctions, content language): a pinned head, a middle that
+               scrolls, a pinned foot. The sheet sits on the keyboard when one is up (--kb from
+               js/keyboard.js) and never grows to the top edge — a strip of the dimmed page stays
+               in sight above it. dvh, not vh: vh counts the browser bars that come and go. */
+            .decide-sheet { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 220; overflow-y: auto;
+                            max-height: calc(100vh - var(--kb, 0px) - 3rem); max-height: calc(100dvh - var(--kb, 0px) - 3rem);
+                            padding: 0 1rem; background: white;
+                            border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.15); }
+            .sheet-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 0.5rem;
+                          min-height: 56px; margin: 0 -1rem 0.25rem; padding: 0 0.5rem 0 1rem;
+                          background: white; border-bottom: 1px solid var(--border); }
+            .sheet-head .sheet-title { flex: 1; min-width: 0; font-size: 1rem; font-weight: 600; color: var(--gray-900); }
+            .sheet-close { width: 44px; height: 44px; border: none; flex: none; }
+            /* The foot is a white bar of its own across the sheet — the list scrolls under it and
+               never shows through; 8px above the keyboard while one is up. */
+            .sheet-foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: nowrap !important; gap: 0.5rem;
+                          margin: 0.5rem -1rem 0; padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom));
+                          background: white; border-top: 1px solid var(--border); }
+            html.kb-open .sheet-foot { padding-bottom: 8px; }
+            .sheet-foot .btn { flex: 1; justify-content: center; min-height: 48px; font-size: 0.9375rem; }
+            /* A disabled Apply is solid, not see-through — the list must not show through it. */
+            .decide-sheet .btn-primary:disabled { opacity: 1; background: #a9d0ee; }
+            body.reason-open { overflow: hidden; }
+            body.reason-open::after { content: ''; position: fixed; inset: 0; z-index: 215; background: rgba(17,24,39,0.4); }
+            .fp-reasons { margin-bottom: 0.5rem; }
+            .fp-reasons-title { font-size: 1rem; font-weight: 600; color: var(--gray-900); padding-bottom: 0.25rem; }
+            .m-only { display: inline-flex; }
+            .sheet-head.m-only { display: flex; }   /* a head is a full-width row, not an inline chip */
+            .sheet-head .info-link { display: inline-flex; min-height: 44px; align-items: center; border: none; background: none; padding: 0 0.25rem;
+                                     color: var(--primary); font-size: 0.8125rem; font-weight: 500; cursor: pointer; }
+            /* In a queue the decision card has nothing left to show on a phone — its buttons are
+               pinned below — so the card itself folds away. Not display:none: the pinned bar and
+               the reason sheet live inside it. */
+            .detail-decide:not(:has(.kv)):not(:has(.info-note)) { border: none; background: none; }
+            .detail-decide:not(:has(.kv)):not(:has(.info-note)) > .card-header { display: none; }
+            .detail-decide:not(:has(.kv)):not(:has(.info-note)) > .card-body { padding: 0; }
+            .fp-reasons label { display: flex; align-items: center; gap: 0.7rem; min-height: 48px; padding: 0.35rem 0;
+                                border-bottom: 1px solid var(--border); font-size: 0.875rem; cursor: pointer; }
+            .fp-reasons label:last-child { border-bottom: none; }
+            .fp-reasons .fp-suggested { margin-left: auto; font-size: 0.625rem; font-weight: 600; color: var(--gray-500);
+                                        border: 1px dashed var(--gray-300); border-radius: 9999px; padding: 0.05rem 0.4rem; }
+            /* The save message shows as a toast above the pinned buttons, not somewhere up the card —
+               and above the reason sheet (220) and its dimmed page (215): an error after Apply
+               leaves the sheet open, and the moderator has to see that nothing was saved. */
+            #action-message:not([style*="none"]) { position: fixed; left: 1rem; right: 1rem; bottom: 5.5rem; z-index: 230; margin: 0; }
+
+            /* User profile: avatar and name side by side, the facts full width below. */
+            .u-profile > .card-body { display: grid !important; grid-template-columns: 64px 1fr; gap: 0.35rem 0.9rem !important; align-items: center !important; }
+            .u-profile > .card-body > div { display: contents; }
+            .u-profile .kv { grid-column: 1 / -1; margin-top: 0.5rem !important; }
+            /* Sanctions: the same form, as a bottom sheet opened by "Take action". Grid areas
+               put the choice of action first and Apply last, whatever the desktop order. */
+            .sanction-sheet:not(.is-open) { display: none !important; }
+            .sanction-sheet.is-open { display: grid !important; grid-template-columns: 1fr 1fr; gap: 0.5rem;
+                grid-template-areas: "title title" "action action" "dur dur" "note note" "reason reason" "comment comment" "msg msg" "cancel apply"; }
+            .sanction-sheet .sheet-head { grid-area: title; margin-bottom: 0; }
+            /* The foot bar: a grid item on the buttons' own row, under them, sticky with them. */
+            .sanction-sheet.is-open::after { content: ''; grid-row: cancel; grid-column: cancel-start / apply-end; z-index: 1;
+                position: sticky; bottom: 0; align-self: stretch; margin: -0.65rem -1rem 0;
+                padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
+                background: white; border-top: 1px solid var(--border); }
+            html.kb-open .sanction-sheet.is-open::after { padding-bottom: 8px; }
+            .sanction-sheet .sanc-action-label { display: none !important; }
+            .sanction-sheet .sanc-action-row { display: contents !important; }
+            .sanction-sheet .sanc-action-row .fp-reasons { grid-area: action; }
+            .sanction-sheet #suspend-dur { grid-area: dur; margin: 0 !important; }
+            .sanction-sheet #suspend-dur > .text-muted:first-child { display: block; width: 100%; }
+            .sanction-sheet .info-note { grid-area: note; margin: 0 !important; }
+            .sanction-sheet .sanc-reason { grid-area: reason; margin: 0; }
+            .sanction-sheet .sanc-comment { grid-area: comment; margin: 0; }
+            .sanction-sheet #mod-action-message { grid-area: msg; }
+            .sanction-sheet .sheet-cancel { grid-area: cancel; }
+            .sanction-sheet #apply-action { grid-area: apply; }
+            .sanction-sheet .sheet-cancel, .sanction-sheet #apply-action { justify-content: center; min-height: 48px; font-size: 0.9375rem;
+                                                                           position: sticky; bottom: calc(0.65rem + env(safe-area-inset-bottom)); z-index: 2; }
+            html.kb-open .sanction-sheet .sheet-cancel, html.kb-open .sanction-sheet #apply-action { bottom: 8px; }
+            .sanction-sheet.is-open { padding-bottom: calc(0.65rem + env(safe-area-inset-bottom)); }
+
+            /* Content language menu → a bottom sheet on a phone (the base script adds its head
+               and marks the current language). body + class beats the menu's own <style>. */
+            body .lang-menu { position: fixed; left: 0; right: 0; top: auto; bottom: var(--kb, 0px); z-index: 220;
+                              margin: 0; min-width: 0; max-height: calc(100dvh - var(--kb, 0px) - 3rem); overflow-y: auto;
+                              padding: 0 0 calc(0.5rem + env(safe-area-inset-bottom)); border: none; border-radius: 20px 20px 0 0;
+                              box-shadow: 0 -10px 30px rgba(0,0,0,0.15); background: white; }
+            body .lang-menu .sheet-head { margin: 0 0 0.25rem; }
+            /* The menu's own `.lang-menu button { width: 100% }` would stretch ✕ over the title. */
+            body .lang-menu .sheet-close { display: inline-flex; align-items: center; justify-content: center;
+                                           width: 44px; padding: 0; border-radius: 50%; }
+            /* One language of several — the rows look like the radios below (the ring is their
+               ::before, drawn by the shared rule); semantically they stay buttons. */
+            body .lang-menu button:not(.sheet-close) { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 48px;
+                                                       padding: 0 1rem; border-radius: 0; border-bottom: 1px solid var(--border);
+                                                       font-size: 0.9375rem; color: var(--gray-900); white-space: normal; }
+            /* Separate from the shared radio rule below: content would land on the inputs too,
+               and without it the pseudo-element is not drawn. */
+            body .lang-menu button:not(.sheet-close)::before { content: ''; }
+
+            /* Radios in the phone lists (and the language rows' ring): grey ring; picked = primary
+               ring + dot. Drawn by hand — accent-color renders differently in Safari, Chrome
+               and Yandex on iOS. */
+            .fp-reasons input[type="radio"], .fp-list-body input[type="radio"],
+            body .lang-menu button:not(.sheet-close)::before {
+                width: 20px; height: 20px; margin: 0; flex: none; box-sizing: border-box;
+                border: 1.5px solid var(--gray-300); border-radius: 50%; background: white; }
+            .fp-reasons input[type="radio"], .fp-list-body input[type="radio"] {
+                appearance: none; -webkit-appearance: none; cursor: pointer; }
+            .fp-reasons input[type="radio"]:checked, .fp-list-body input[type="radio"]:checked,
+            body .lang-menu button.is-current::before {
+                border-color: var(--primary); background: radial-gradient(circle, var(--primary) 0 4.5px, white 5px); }
+            .fp-reasons input[type="radio"]:disabled, .fp-list-body input[type="radio"]:disabled { opacity: 0.45; }
+
+            /* Photo viewer: edge to edge; swipe replaces the arrows. */
+            .lightbox { background: #000; }
+            .lightbox img { max-width: 100vw; max-height: 80vh; border-radius: 0; box-shadow: none; }
+            .lb-prev, .lb-next { display: none; }
+            .lb-close { top: calc(0.5rem + env(safe-area-inset-top)); right: 0.5rem; }
+            .lb-counter { bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+        }
+        /* Broken images anywhere in the dashboard → a muted "image-off" glyph on
+           a grey box, sized/rounded to match the original <img> (see the global
+           error handler at the bottom of this file). */
+        .img-broken { display: inline-flex; align-items: center; justify-content: center; background: var(--gray-100); color: var(--gray-400); vertical-align: middle; overflow: hidden; }
+        .img-broken svg { width: 40%; height: 40%; max-width: 34px; max-height: 34px; }
+    </style>
+    
+</head>
+
+<body class="page-list">
+    <nav class="navbar">
+        
+        <a href="/x/0/" class="navbar-home" title="Home" aria-label="Home">
+            <img src="icon.png" alt="Waylot" class="navbar-icon">
+        </a>
+        
+        <span class="navbar-title">Listings</span>
+        
+        <button type="button" class="navbar-burger" id="nav-burger" aria-label="Menu" aria-controls="nav-panel" aria-expanded="false" onclick="openPanel('nav-panel', this)">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+            <span class="nav-dot" title="Something is waiting for a moderator"></span>
+        </button>
+        
+        <div class="nav-panel side-panel" id="nav-panel" aria-labelledby="nav-panel-title">
+            <div class="panel-head">
+                <span id="nav-panel-title">Moderation</span>
+                <button type="button" class="btn-icon panel-close" aria-label="Close menu" onclick="closePanel()">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <nav class="nav-tabs" aria-label="Sections">
+                <a href="/x/0/" class="nav-tab">Dashboard</a>
+                
+                <a href="#" class="nav-tab active" aria-current="page">Listings<span class="nav-dot" title=""></span></a>
+                
+                <a href="#" class="nav-tab">Reviews<span class="nav-dot" title=""></span></a>
+                
+                <a href="#" class="nav-tab">Users<span class="nav-dot" title=""></span></a>
+                
+                <a href="#" class="nav-tab">Reports</a>
+                
+            </nav>
+            <div class="navbar-right">
+            
+            
+            <div class="services-dropdown">
+                <button class="btn btn-secondary btn-sm services-dropdown-btn">
+                    Services
+                    <svg class="chev" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="services-dropdown-menu">
+                    <div class="svc-title">All Services</div>
+                    
+                    <div class="svc-title">Tools</div>
+                    <a href="/weblate/" target="_blank">Weblate</a>
+                    <div class="svc-title">Monitoring</div>
+                    <a href="/monitoring/grafana/d/waylot-home/waylot-system-overview" target="_blank">Grafana</a>
+                    <a href="/monitoring/prometheus/" target="_blank">Prometheus</a>
+                    <a href="/monitoring/kafka-ui/" target="_blank">Kafka UI</a>
+                </div>
+            </div>
+            
+            
+            <div class="navbar-user">
+                <span class="admin-name">moderator@waylot.com</span>
+                <button onclick="logout()" class="btn-icon navbar-logout" title="Log out" aria-label="Log out">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    <span class="navbar-logout-label">Log out</span>
+                </button>
+            </div>
+            
+            </div>
+        </div>
+        <div class="panel-scrim" onclick="closePanel()"></div>
+    </nav>
+    
+    <div class="ptr m-only" aria-hidden="true"><svg class="ptr-ring" viewBox="0 0 24 24"><circle class="ptr-track" cx="12" cy="12" r="9"/><circle class="ptr-arc" cx="12" cy="12" r="9"/></svg></div>
+
+    <div class="container">
+        
+        
+<div class="d-flex align-center list-head" style="gap:1rem 1.25rem;flex-wrap:wrap;">
+    <h1 class="page-title" style="margin:0; color: var(--gray-500); font-weight: 300; font-size: 1.75rem;">Listings</h1>
+    <div class="chips">
+        
+        <a href="?tab=awaiting" class="chip active">
+            <svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+            Awaiting moderation <span class="chip-count">· 24</span>
+        </a>
+        <a href="?tab=overdue" class="chip " title="Past the target time to decide">
+            <svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="7.5" x2="12" y2="12.5"/><line x1="12" y1="16.2" x2="12.01" y2="16.2"/></svg>
+            Overdue <span class="chip-count">· 5</span>
+        </a>
+        <a href="?tab=reported" class="chip ">
+            <svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V4s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+            Reported <span class="chip-count">· 7</span>
+        </a>
+        <span class="chips-sep"></span>
+        
+        <a href="?" class="chip ">
+            <svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            All
+        </a>
+        <a href="?tab=published" class="chip ">
+            <svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></svg>
+            Published
+        </a>
+        <a href="?tab=rejected" class="chip ">
+            <svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>
+            Rejected
+        </a>
+    </div>
+    
+    
+    <div class="cta-bar" data-live-region="cta">
+    
+        
+        <a href="/x/6/?tab=awaiting" class="btn btn-primary btn-sm queue-cta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg> Moderate one by one</a>
+        
+    
+    </div>
+</div>
+
+<form method="get" class="filters" style="align-items:center;flex-wrap:nowrap;">
+    
+    <input type="hidden" name="tab" value="awaiting">
+
+    
+    <div class="search-wrap" style="flex:1 1 auto;">
+        <input type="text" name="search" class="form-input" value="" placeholder="Search by listing ID, owner or text…" autocomplete="off" data-live-search>
+        <button type="button" class="search-clear" aria-label="Clear search" title="Clear">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+    </div>
+
+    
+<button type="button" class="filter-toggle" aria-label="Filters" aria-controls="filter-panel" aria-expanded="false" onclick="openPanel('filter-panel', this)">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="14" y2="7"/><line x1="18" y1="7" x2="20" y2="7"/><circle cx="16" cy="7" r="2"/><line x1="4" y1="17" x2="6" y2="17"/><line x1="10" y1="17" x2="20" y2="17"/><circle cx="8" cy="17" r="2"/></svg>
+    <span class="filter-count" hidden></span>
+</button>
+
+    
+    <div class="filter-panel side-panel" id="filter-panel" aria-labelledby="filter-panel-title">
+    
+<div class="panel-head">
+    <span id="filter-panel-title">Filters</span>
+    <button type="button" class="btn-icon panel-close" aria-label="Close filters" onclick="closePanel()">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+</div>
+
+    <div class="filter-panel-body">
+    
+    <input type="hidden" name="sort" id="sort-input" value="">
+    <div class="sort-dd" id="sort-dd">
+        <button type="button" class="btn-icon" onclick="toggleSort(event)" title="Sort" aria-label="Sort">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/></svg>
+        </button>
+        <div class="sort-menu" id="sort-menu" role="menu">
+            <button type="button" class="sort-item " onclick="setSort('newest')">
+                <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Newest first
+            </button>
+            <button type="button" class="sort-item " onclick="setSort('oldest')">
+                <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Oldest first
+            </button>
+        </div>
+    </div>
+
+    
+    <div class="date-range" data-label="Date">
+        <div class="inp-wrap"><span class="inp-prefix">Date from</span><input type="date" name="date_from" value="" class="date-empty" onchange="this.form.submit()"></div>
+        <span class="date-dash">–</span>
+        <div class="inp-wrap"><span class="inp-prefix">Date to</span><input type="date" name="date_to" value="" class="date-empty" onchange="this.form.submit()"></div>
+    </div>
+
+    
+    <select name="ad_status" class="form-select" style="flex:0 1 auto;"  onchange="this.form.submit()">
+        <option value="">Posting status: all</option>
+        
+    </select>
+
+    
+    
+    <select name="status" class="form-select" style="flex:0 1 auto;" disabled title="Awaiting covers every status still owed a decision" onchange="this.form.submit()">
+        <option value="">Moderation status: all</option>
+        
+    </select>
+
+    
+    <select name="reason" class="form-select" style="flex:0 1 auto;" onchange="this.form.submit()">
+        <option value="">Decline reason: all</option>
+        
+    </select>
+
+    </div>
+    <div class="filter-panel-foot">
+    <span data-live-region="reset" style="display:contents">
+    
+    </span>
+    <button type="submit" class="btn btn-primary filter-apply">Apply</button>
+    </div>
+    </div>
+    <div class="panel-scrim" onclick="closePanel()"></div>
+</form>
+
+
+<div data-live-region="results">
+
+<div class="text-muted mb-3" style="font-size:0.8125rem;">24 listings</div>
+
+<div class="card list-card">
+    <div class="table-wrap">
+    <table style="table-layout:fixed;">
+        <thead>
+            <tr>
+                <th class="th-sort" style="width:7%;" onclick="sortBy('id', this)">Listing ID <span class="th-caret"></span></th>
+                <th class="th-sort" style="width:28%;" onclick="sortBy('title', this)">Title <span class="th-caret"></span></th>
+                <th class="th-sort" style="width:13%;" onclick="sortBy('author', this)" title="Who posted the listing">Author <span class="th-caret"></span></th>
+                <th class="th-sort" style="width:11%;" onclick="sortBy('adstatus', this)">Posting status <span class="th-caret"></span></th>
+                <th class="th-sort" style="width:13%;" onclick="sortBy('modstatus', this)">Moderation status <span class="th-caret"></span></th>
+                <th class="th-sort" style="width:12%;" onclick="sortBy('reason', this)">Decline reason <span class="th-caret"></span></th>
+                <th class="th-sort" style="width:16%;" onclick="sortBy('submitted', this)">Submitted <span class="th-caret"></span></th>
+            </tr>
+        </thead>
+        <tbody>
+            
+            <tr onclick="location.href='/d/2491/'" style="cursor:pointer;"
+                data-id="2491" data-title="mechanical keyboard + wireless mouse" data-author="noah b."
+                data-adstatus="pending" data-modstatus="needs_review"
+                data-reason="" data-submitted="2026-12-16 09:38">
+                <td class="c-sub" style="color: var(--gray-400);">2491</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Mechanical keyboard + wireless mouse</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Noah B.">Noah B.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-needs_review">Needs manual review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-16 09:38</td>
+            </tr>
+            
+            <tr onclick="location.href='/d/2489/'" style="cursor:pointer;"
+                data-id="2489" data-title="usb studio microphone + power bank" data-author="ines c."
+                data-adstatus="pending" data-modstatus="needs_review"
+                data-reason="" data-submitted="2026-12-16 09:21">
+                <td class="c-sub" style="color: var(--gray-400);">2489</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">USB studio microphone + power bank</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Ines C.">Ines C.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-needs_review">Needs manual review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-16 09:21</td>
+            </tr>
+            
+            <tr onclick="location.href='/d/2487/'" style="cursor:pointer;"
+                data-id="2487" data-title="hi-fi stereo receiver with rca cables" data-author="oscar t."
+                data-adstatus="pending" data-modstatus="needs_review"
+                data-reason="" data-submitted="2026-12-16 09:15">
+                <td class="c-sub" style="color: var(--gray-400);">2487</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Hi-Fi stereo receiver with RCA cables</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Oscar T.">Oscar T.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-needs_review">Needs manual review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-16 09:15</td>
+            </tr>
+            
+            <tr onclick="location.href='/d/2486/'" style="cursor:pointer;"
+                data-id="2486" data-title="red armchair, wool upholstery, oak legs" data-author="camille r."
+                data-adstatus="pending" data-modstatus="needs_review"
+                data-reason="" data-submitted="2026-12-16 09:12">
+                <td class="c-sub" style="color: var(--gray-400);">2486</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Red armchair, wool upholstery, oak legs</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Camille R.">Camille R.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-needs_review">Needs manual review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-16 09:12</td>
+            </tr>
+            
+            <tr onclick="location.href='/d/2482/'" style="cursor:pointer;"
+                data-id="2482" data-title="iphone 14 pro 256gb, space black" data-author="marie d."
+                data-adstatus="pending" data-modstatus="needs_review"
+                data-reason="" data-submitted="2026-12-16 08:54">
+                <td class="c-sub" style="color: var(--gray-400);">2482</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span class="report-flag" title="Has open reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V4s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></span>iPhone 14 Pro 256GB, Space Black</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Marie D.">Marie D.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-needs_review">Needs manual review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-16 08:54</td>
+            </tr>
+            
+            <tr onclick="location.href='/d/2477/'" style="cursor:pointer;"
+                data-id="2477" data-title="espresso machine de&#x27;longhi dedica" data-author="paul g."
+                data-adstatus="pending" data-modstatus="pending"
+                data-reason="" data-submitted="2026-12-16 08:31">
+                <td class="c-sub" style="color: var(--gray-400);">2477</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Espresso machine De&#x27;Longhi Dedica</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Paul G.">Paul G.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-pending">Pending review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-16 08:31</td>
+            </tr>
+            
+            <tr onclick="location.href='/d/2474/'" style="cursor:pointer;"
+                data-id="2474" data-title="wooden toy kitchen with accessories" data-author="nina k."
+                data-adstatus="pending" data-modstatus="needs_review"
+                data-reason="" data-submitted="2026-12-16 08:02">
+                <td class="c-sub" style="color: var(--gray-400);">2474</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Wooden toy kitchen with accessories</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Nina K.">Nina K.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-needs_review">Needs manual review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-16 08:02</td>
+            </tr>
+            
+            <tr onclick="location.href='/d/2466/'" style="cursor:pointer;"
+                data-id="2466" data-title="electric scooter xiaomi 4 pro" data-author="leon w."
+                data-adstatus="pending" data-modstatus="needs_review"
+                data-reason="" data-submitted="2026-12-16 07:15">
+                <td class="c-sub" style="color: var(--gray-400);">2466</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Electric scooter Xiaomi 4 Pro</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Leon W.">Leon W.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-needs_review">Needs manual review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-16 07:15</td>
+            </tr>
+            
+            <tr onclick="location.href='/d/2461/'" style="cursor:pointer;"
+                data-id="2461" data-title="board games bundle (catan, ticket to ride)" data-author="mia j."
+                data-adstatus="pending" data-modstatus="pending"
+                data-reason="" data-submitted="2026-12-16 06:48">
+                <td class="c-sub" style="color: var(--gray-400);">2461</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Board games bundle (Catan, Ticket to Ride)</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Mia J.">Mia J.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-pending">Pending review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-16 06:48</td>
+            </tr>
+            
+            <tr onclick="location.href='/d/2457/'" style="cursor:pointer;"
+                data-id="2457" data-title="road tyres 700x25, pair, new" data-author="ben s."
+                data-adstatus="pending" data-modstatus="needs_review"
+                data-reason="" data-submitted="2026-12-15 23:10">
+                <td class="c-sub" style="color: var(--gray-400);">2457</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Road tyres 700x25, pair, new</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Ben S.">Ben S.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-needs_review">Needs manual review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-15 23:10</td>
+            </tr>
+            
+            <tr onclick="location.href='/d/2447/'" style="cursor:pointer;"
+                data-id="2447" data-title="concert tickets, face value, 2x" data-author="claire b."
+                data-adstatus="pending" data-modstatus="needs_review"
+                data-reason="" data-submitted="2026-12-15 18:12">
+                <td class="c-sub" style="color: var(--gray-400);">2447</td>
+                <td class="c-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span class="report-flag" title="Has open reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V4s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></span>Concert tickets, face value, 2x</td>
+                <td class="c-sub" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Claire B.">Claire B.</td>
+                <td class="c-sub"><span class="lstat"><svg style="color:var(--warning)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Pending</span></td>
+                <td class="c-tag"><span class="mstat mstat-needs_review">Needs manual review</span></td>
+                <td class="c-hide">
+                    —
+                    
+                </td>
+                <td class="c-date" style="white-space: nowrap; color: var(--gray-400);">2026-12-15 18:12</td>
+            </tr>
+            
+        </tbody>
+    </table>
+    </div>
+</div>
+
+
+<div class="pagination">
+    <span class="disabled">&laquo; Prev</span>
+    <span class="active">1 / 2</span>
+    
+        <a href="?page=2&status=&reason=&ad_status=&tab=awaiting&date_from=&date_to=&search=&sort=">Next &raquo;</a>
+    
+</div>
+
+
+
+</div>
+
+
+    </div>
+
+    
+    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Photo" onclick="if(event.target===this)closeLightbox()">
+        <button type="button" class="lb-btn lb-close" onclick="closeLightbox()" aria-label="Close">&times;</button>
+        <button type="button" class="lb-btn lb-prev" onclick="lbStep(-1)" aria-label="Previous photo">&lsaquo;</button>
+        <img id="lb-img" src="" alt="" onerror="lbFallback(this)">
+        <button type="button" class="lb-btn lb-next" onclick="lbStep(1)" aria-label="Next photo">&rsaquo;</button>
+        <div class="lb-counter" id="lb-counter"></div>
+    </div>
+
+    
+    <script>/*
+ * On-screen keyboard awareness for the moderation dashboard (phones).
+ *
+ * A phone keyboard covers the page instead of shrinking it (iOS Safari, Yandex): the
+ * layout viewport keeps its height and only the visual viewport gets shorter. This file
+ * reads the visual viewport and publishes what the rest of the page needs:
+ *
+ *   --kb            on <html>: the keyboard's height in px (0 when it is closed), for
+ *                   bottom sheets to sit on the keyboard — `bottom: var(--kb, 0px)`;
+ *   html.kb-open    while a keyboard is up;
+ *   [data-kb-pin]   an element kept 8px above the keyboard while it is up, by moving its
+ *                   closest [data-kb-move] container (the login card: "Log in" stays in
+ *                   sight, the card slides up as a whole). Back in place when it closes.
+ *
+ * Shared by dashboard_base.html and the standalone dashboard_login.html — one rule, one file.
+ *
+ * Inlined into the page by a Django include inside a script tag, so this file is parsed
+ * as a template and ends up in HTML: no double curly braces, brace-percent or brace-hash
+ * pairs, and no closing script tag — not even in comments or strings.
+ */
+(function () {
+    var vv = window.visualViewport;
+    if (!vv) return;
+    var root = document.documentElement;
+    var GAP = 8;             // px between a pinned element and the keyboard
+    var MIN_KEYBOARD = 80;   // below this the viewport change is browser chrome, not a keyboard
+
+    function pin(open) {
+        document.querySelectorAll('[data-kb-pin]').forEach(function (el) {
+            var box = el.closest('[data-kb-move]');
+            if (!box) return;
+            if (!open) { box.style.transform = ''; return; }
+            // Measure where the element sits unmoved. With the transition briefly off, so the
+            // reading is the layout position and not a frame of the slide in progress.
+            var transition = box.style.transition;
+            box.style.transition = 'none';
+            box.style.transform = '';
+            var bottom = el.getBoundingClientRect().bottom;
+            void box.offsetHeight;   // apply the reset before the transition comes back
+            box.style.transition = transition;
+            var target = vv.offsetTop + vv.height - GAP;
+            box.style.transform = 'translateY(' + Math.round(target - bottom) + 'px)';
+        });
+    }
+
+    function update() {
+        var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        var open = kb > MIN_KEYBOARD;
+        root.style.setProperty('--kb', (open ? kb : 0) + 'px');
+        root.classList.toggle('kb-open', open);
+        pin(open);
+    }
+
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    update();
+})();
+</script>
+    <script>/*
+ * Pull to refresh on a phone (moderation dashboard).
+ *
+ * The browser's own pull-to-refresh is switched off (overscroll-behavior-y: contain):
+ * its spinner drops over the sticky navbar and does not match the page. This one draws
+ * in the strip under the navbar (.ptr): grey, with a primary ring that fills as the page
+ * is pulled; released past THRESHOLD it spins and the page reloads.
+ *
+ * Only from the very top of the page, only a vertical pull, and never while a panel, a
+ * sheet, the photo viewer or the keyboard is open — a swipe there belongs to them.
+ *
+ * Inlined into the page by a Django include inside a script tag, so this file is parsed
+ * as a template and ends up in HTML: no double curly braces, brace-percent or brace-hash
+ * pairs, and no closing script tag — not even in comments or strings.
+ */
+(function () {
+    var ptr = document.querySelector('.ptr');
+    if (!ptr || !window.matchMedia) return;
+    var mq = window.matchMedia('(max-width: 768px)');
+    var ring = ptr.querySelector('.ptr-arc');
+    var THRESHOLD = 70;   // px of strip height that triggers the reload
+    var MAX = 96;         // the strip stops growing here
+    var CIRC = 2 * Math.PI * 9;   // the ring's r=9
+    var startX = 0, startY = 0, pulling = false, decided = false, height = 0;
+
+    function busy() {
+        var body = document.body, root = document.documentElement;
+        return body.classList.contains('panel-open') || body.classList.contains('reason-open')
+            || root.classList.contains('kb-open')
+            || !!document.querySelector('.lightbox.open, .side-panel.is-open');
+    }
+
+    function draw(h) {
+        height = h;
+        ptr.style.height = h + 'px';
+        var progress = Math.min(1, h / THRESHOLD);
+        ring.style.strokeDashoffset = String(CIRC * (1 - progress));
+        ptr.classList.toggle('is-ready', h >= THRESHOLD);
+    }
+
+    function reset() {
+        pulling = false; decided = false;
+        ptr.classList.add('is-settling');
+        draw(0);
+        setTimeout(function () { ptr.classList.remove('is-settling'); }, 200);
+    }
+
+    document.addEventListener('touchstart', function (e) {
+        if (!mq.matches || e.touches.length !== 1 || window.scrollY > 0 || busy()) return;
+        startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+        pulling = true; decided = false;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function (e) {
+        if (!pulling) return;
+        var dx = e.touches[0].clientX - startX, dy = e.touches[0].clientY - startY;
+        if (!decided) {
+            if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+            // A sideways swipe (the chip row) or a push up is not a pull.
+            if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || window.scrollY > 0) { pulling = false; return; }
+            decided = true;
+        }
+        e.preventDefault();   // no rubber-band behind the strip (iOS)
+        draw(Math.min(MAX, dy * 0.5));
+    }, { passive: false });
+
+    document.addEventListener('touchend', function () {
+        if (!pulling) return;
+        if (decided && height >= THRESHOLD) {
+            pulling = false;
+            ptr.classList.add('is-loading');
+            draw(THRESHOLD - 14);
+            window.location.reload();
+        } else {
+            reset();
+        }
+    });
+    document.addEventListener('touchcancel', function () { if (pulling) reset(); });
+})();
+</script>
+    <script>// Search field of a dashboard list (input[data-live-search]). The list is fetched in the
+// background and only the parts of the page marked data-live-region are swapped, so the
+// field itself is never redrawn: what is typed, the caret and the focus all stay put. A
+// full page reload on every pause used to eat the letters typed while it loaded and drop
+// the focus.
+//
+// The search runs DELAY_MS after the last keystroke, or at once on Enter or the clear
+// button. Each new search aborts the one still in flight, and a response is shown only if
+// it answers the latest query, so a slow answer to an older query can never replace the
+// list. The other filters still submit the form as before; they read the same field.
+(function () {
+    var DELAY_MS = 300;
+
+    function swapRegions(html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        document.querySelectorAll('[data-live-region]').forEach(function (el) {
+            var name = el.getAttribute('data-live-region');
+            var fresh = doc.querySelector('[data-live-region="' + name + '"]');
+            if (fresh) el.replaceWith(document.importNode(fresh, true));
+        });
+    }
+
+    function setBusy(on) {
+        document.querySelectorAll('[data-live-region="results"]').forEach(function (el) {
+            el.classList.toggle('is-loading', on);
+            el.setAttribute('aria-busy', on ? 'true' : 'false');
+        });
+    }
+
+    document.querySelectorAll('input[data-live-search]').forEach(function (input) {
+        var form = input.form;
+        if (!form || !window.fetch || !window.AbortController || !window.DOMParser) return;
+
+        var timer = null;
+        var inFlight = null;          // AbortController of the request still running
+        var seq = 0;                  // bumps on every request; stale answers are dropped
+        var shown = input.value.trim();  // the query the list on screen answers
+        var wanted = shown;           // the query last asked for
+
+        function urlFor() {
+            // Same fields a submit would send (disabled selects stay out, as they do there),
+            // without page: a new query starts on page 1.
+            var params = new URLSearchParams(new FormData(form));
+            params.delete('page');
+            params.set(input.name, input.value.trim());
+            return location.pathname + '?' + params.toString();
+        }
+
+        function run() {
+            clearTimeout(timer);
+            timer = null;
+            var q = input.value.trim();
+            if (q === wanted) return;
+            wanted = q;
+            if (inFlight) { inFlight.abort(); inFlight = null; }
+            var mine = ++seq;
+            if (q === shown) { setBusy(false); return; }  // back to what is already listed
+
+            var url = urlFor();
+            var ctrl = new AbortController();
+            inFlight = ctrl;
+            setBusy(true);
+            fetch(url, { credentials: 'same-origin', signal: ctrl.signal })
+                .then(function (r) {
+                    // A redirect (expired session → login) or an error page is not a list:
+                    // let the browser open it the ordinary way.
+                    if (!r.ok || r.redirected) throw new Error('not a list');
+                    return r.text();
+                })
+                .then(function (html) {
+                    if (mine !== seq) return;
+                    inFlight = null;
+                    swapRegions(html);
+                    shown = q;
+                    setBusy(false);
+                    history.replaceState(history.state, '', url);
+                })
+                .catch(function (err) {
+                    if (mine !== seq || (err && err.name === 'AbortError')) return;
+                    inFlight = null;
+                    location.assign(url);
+                });
+        }
+
+        function schedule() {
+            clearTimeout(timer);
+            timer = setTimeout(run, DELAY_MS);
+        }
+
+        input.addEventListener('input', function (e) {
+            if (e.isComposing) return;  // an IME word is not finished yet
+            schedule();
+        });
+        input.addEventListener('compositionend', schedule);
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.isComposing) {
+                e.preventDefault();  // no form submit, so no reload
+                run();
+            }
+        });
+
+        var clear = input.parentNode.querySelector('.search-clear');
+        if (clear) {
+            clear.addEventListener('click', function () {
+                input.value = '';
+                input.focus();
+                run();
+            });
+        }
+    });
+})();
+</script>
+    
+<script>
+
+var NUMERIC = { id: 1 };
+function sortBy(key, th) {
+    var body = document.querySelector('.card table tbody');
+    if (!body) return;
+    var asc = !th.classList.contains('asc');
+    var rows = Array.prototype.slice.call(body.querySelectorAll('tr'));
+    rows.sort(function (a, b) {
+        var va = a.getAttribute('data-' + key) || '', vb = b.getAttribute('data-' + key) || '';
+        if (NUMERIC[key]) { va = parseFloat(va) || 0; vb = parseFloat(vb) || 0; return asc ? va - vb : vb - va; }
+        return asc ? va.localeCompare(vb) : vb.localeCompare(va);
+    });
+    rows.forEach(function (r) { body.appendChild(r); });
+    document.querySelectorAll('th.th-sort').forEach(function (h) { h.classList.remove('asc', 'desc'); });
+    th.classList.add(asc ? 'asc' : 'desc');
+}
+function toggleSort(e) { e.stopPropagation(); document.getElementById('sort-menu').classList.toggle('open'); }
+// In the phone filter panel the choice waits for Apply with the other filters; on desktop it applies at once.
+function setSort(v) {
+    var i = document.getElementById('sort-input');
+    i.value = v;
+    if (document.getElementById('filter-panel').classList.contains('is-open')) {
+        document.querySelectorAll('#sort-menu .sort-item').forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('onclick') === "setSort('" + v + "')");
+        });
+        return;
+    }
+    i.form.submit();
+}
+document.addEventListener('click', function (e) {
+    var dd = document.getElementById('sort-dd'), m = document.getElementById('sort-menu');
+    if (dd && m && !dd.contains(e.target)) m.classList.remove('open');
+});
+</script>
+
+
+    <script>
+    // Shared CSRF cookie reader for every dashboard POST button (getCookie('csrftoken_catalog')).
+    function getCookie(name) {
+        var value = '; ' + document.cookie;
+        var parts = value.split('; ' + name + '=');
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return null;
+    }
+    (function() {
+        const REFRESH_INTERVAL = 5 * 60 * 1000;
+        async function refreshToken() {
+            try {
+                await fetch('/auth/api/token/refresh/', { method: 'GET', credentials: 'include' });
+            } catch (err) {}
+        }
+        setInterval(refreshToken, REFRESH_INTERVAL);
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') refreshToken();
+        });
+    })();
+
+    // Phone side panels (sections menu, filters). Focus goes to the panel's close button
+    // on open and back to the button that opened it on close. A panel is a dialog only
+    // while open — on desktop the same element is just part of the page row.
+    var _openPanel = null, _panelTrigger = null;
+    function openPanel(id, trigger) {
+        closePanel();
+        var panel = document.getElementById(id);
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+        panel.classList.add('is-open');
+        document.body.classList.add('panel-open');
+        if (trigger) trigger.setAttribute('aria-expanded', 'true');
+        _openPanel = panel;
+        _panelTrigger = trigger;
+        if (panel.onOpen) panel.onOpen();
+        var close = panel.querySelector('.panel-close');
+        if (close) close.focus();
+    }
+    function closePanel() {
+        if (!_openPanel) return;
+        // Closing is always a dismissal: Apply submits the form and never gets here.
+        if (_openPanel.onDismiss) _openPanel.onDismiss();
+        _openPanel.removeAttribute('role');
+        _openPanel.removeAttribute('aria-modal');
+        _openPanel.classList.remove('is-open');
+        document.body.classList.remove('panel-open');
+        if (_panelTrigger) {
+            _panelTrigger.setAttribute('aria-expanded', 'false');
+            _panelTrigger.focus();
+        }
+        _openPanel = _panelTrigger = null;
+    }
+    // matchMedia listeners: addListener is the only form Safari before iOS 14 has.
+    function onMediaChange(mq, fn) {
+        if (mq.addEventListener) mq.addEventListener('change', fn);
+        else if (mq.addListener) mq.addListener(fn);
+    }
+    var PHONE = window.matchMedia('(max-width: 768px)');
+
+    // Phone bottom sheets (the reason step, sanctions). The page that opens one says what
+    // dismissing it means — setSheetDismiss(fn) — and Esc or a tap on the dimmed page does
+    // that, as with the side panels. The dimming is body::after, so a tap on it reaches
+    // <body>; a tap inside a dialog opened on top (Prohibited items) does not.
+    var _sheetDismiss = null;
+    function setSheetDismiss(fn) { _sheetDismiss = fn || null; }
+    // Whether an element is on screen. Not offsetParent: it is null for any position: fixed
+    // element — the phone sheets, the photo viewer — so those were never seen as open.
+    function _isShown(el) { return el.getClientRects().length > 0; }
+    function _dialogOnTop() {
+        return Array.prototype.some.call(document.querySelectorAll('[role="dialog"][aria-modal="true"]'), function (d) {
+            return _isShown(d) && !d.classList.contains('decide-sheet') && !d.classList.contains('side-panel');
+        });
+    }
+    document.addEventListener('pointerdown', function (e) {
+        if (_sheetDismiss && PHONE.matches && (e.target === document.body || e.target === document.documentElement)) _sheetDismiss();
+    });
+
+    // Focus stays inside whatever is open over the page: a side panel, or a sheet (the
+    // decision sheets, and the content language sheet — a dialog on a phone).
+    function _openLayer() {
+        if (_openPanel) return _openPanel;
+        if (!_sheetDismiss || !PHONE.matches) return null;
+        return Array.prototype.filter.call(document.querySelectorAll('.decide-sheet, .lang-menu[role="dialog"]'), function (el) {
+            return _isShown(el);
+        })[0] || null;
+    }
+    // Whether a dialog was on top when the key went down — read in the capture phase,
+    // before the dialog's own Esc handler closes it and it no longer looks "on top".
+    var _dialogAtKeydown = false;
+    document.addEventListener('keydown', function () { _dialogAtKeydown = _dialogOnTop(); }, true);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            if (_openPanel) closePanel();
+            else if (_sheetDismiss && PHONE.matches && !_dialogAtKeydown) _sheetDismiss();
+            return;
+        }
+        if (e.key !== 'Tab') return;
+        var layer = _openLayer();
+        if (!layer || _dialogOnTop()) return;
+        var stops = Array.prototype.filter.call(
+            layer.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])'),
+            _isShown);
+        if (!stops.length) return;
+        var first = stops[0], last = stops[stops.length - 1];
+        if (!layer.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    // Back to this page from the browser's cache: nothing should still be open over it.
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        closePanel();
+        if (_sheetDismiss) _sheetDismiss();
+    });
+    // Turned to a desktop-wide window with a panel open → back to the plain page row.
+    onMediaChange(PHONE, function (mq) { if (!mq.matches) closePanel(); });
+
+    // A chip row scrolls sideways on a phone: bring the active chip into sight when the
+    // page opens on one that sits past the fold. No-op when the row fits.
+    document.querySelectorAll('.chips').forEach(function (row) {
+        var chip = row.querySelector('.chip.active');
+        if (!chip) return;
+        var rowBox = row.getBoundingClientRect(), chipBox = chip.getBoundingClientRect();
+        if (chipBox.right > rowBox.right) row.scrollLeft += chipBox.left - rowBox.left - 16;
+    });
+
+    // A short-lived message at the bottom of the screen (phone and desktop alike).
+    function dashToast(text) {
+        var t = document.querySelector('.dash-toast');
+        if (!t) {
+            t = document.createElement('div');
+            t.className = 'dash-toast';
+            t.setAttribute('role', 'status');
+            document.body.appendChild(t);
+        }
+        t.textContent = text;
+        t.classList.add('on');
+        clearTimeout(t._hide);
+        t._hide = setTimeout(function () { t.classList.remove('on'); }, 2200);
+    }
+    // A row of chips standing for a select's options (phone controls). Picking one writes
+    // the value back into the select. toggle: tapping the chosen chip again clears the
+    // select (a filter) — without it one option always stays picked (a required choice).
+    // notify: fire the select's own change handlers, for a select that has any.
+    function fpChipRow(sel, opts, toggle, notify) {
+        var row = document.createElement('div');
+        row.className = 'fp-chips';
+        opts.forEach(function (o) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = o.text;
+            b.disabled = sel.disabled;
+            b.setAttribute('aria-pressed', String(o.selected));
+            b.addEventListener('click', function () {
+                sel.value = toggle && sel.value === o.value ? '' : o.value;
+                row.sync();
+                if (notify) sel.dispatchEvent(new Event('change'));
+            });
+            row.appendChild(b);
+        });
+        // Redraw from the select's current value (after it was restored behind the chips' back).
+        row.sync = function () {
+            row.querySelectorAll('button[aria-pressed]').forEach(function (x, i) {
+                x.setAttribute('aria-pressed', String(opts[i].value === sel.value));
+            });
+        };
+        return row;
+    }
+    // A choice that exists only on desktop, shown on a phone as a greyed chip / radio
+    // that says so when tapped.
+    function fpOffItem(el, note) {
+        el.classList.add('fp-off');
+        el.setAttribute('aria-disabled', 'true');
+        el.addEventListener('click', function (e) { e.preventDefault(); dashToast(note); });
+    }
+    // Phone chips for a required select outside the filter panel (the suspension period).
+    // data-mobile-extra names a desktop-only extra (a custom date) shown greyed at the end.
+    document.querySelectorAll('select[data-mobile-chips]').forEach(function (sel) {
+        var row = fpChipRow(sel, Array.prototype.slice.call(sel.options), false, true);
+        row.classList.add('fp-ui');
+        var extra = sel.getAttribute('data-mobile-extra');
+        if (extra) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = extra;
+            fpOffItem(b, 'Available on desktop only');
+            row.appendChild(b);
+        }
+        sel.classList.add('fp-native');
+        sel.parentNode.insertBefore(row, sel.nextSibling);
+    });
+
+    // Phone filter panel. The form's own controls stay where they are — they are what gets
+    // submitted — and the phone is shown controls built from them: chips for a short set of
+    // options, a collapsible radio list for a long one, presets + a range calendar for dates.
+    // Every choice is written straight back into the original field; nothing is submitted
+    // until Apply. On desktop none of this is visible.
+    (function () {
+        var body = document.querySelector('.filter-panel-body');
+        if (!body) return;
+        var redraws = [];   // each built control redraws itself from its field
+        var CHEV = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>';
+
+        function section(label) {
+            var box = document.createElement('div');
+            box.className = 'fp-ui fp-sec';
+            var title = document.createElement('div');
+            title.className = 'fp-label';
+            title.textContent = label;
+            box.appendChild(title);
+            return box;
+        }
+        function hint(box, text) {
+            var h = document.createElement('div');
+            h.className = 'fp-hint';
+            h.textContent = text;
+            box.appendChild(h);
+        }
+
+        // Selects. The first option is the "<Label>: all" placeholder (design-system
+        // convention) — it names the group and means "no filter".
+        body.querySelectorAll('select').forEach(function (sel) {
+            var opts = Array.prototype.slice.call(sel.options);
+            var blank = opts.length && opts[0].value === '' ? opts.shift() : null;
+            var box = section(blank ? blank.text.split(':')[0] : sel.name);
+            var short = opts.length <= 8 && opts.every(function (o) { return o.text.length <= 24; });
+            if (short) {
+                var row = fpChipRow(sel, opts, true, false);   // tap again = no filter
+                redraws.push(row.sync);
+                box.appendChild(row);
+            } else {
+                var list = document.createElement('div');
+                list.className = 'fp-list';
+                var head = document.createElement('button');
+                head.type = 'button';
+                head.className = 'fp-list-head';
+                head.setAttribute('aria-expanded', 'false');
+                head.innerHTML = '<span></span>' + CHEV;
+                var shown = head.firstChild;
+                var items = document.createElement('div');
+                items.className = 'fp-list-body';
+                items.hidden = true;
+                var all = [{ value: '', text: 'All' }].concat(opts.map(function (o) { return { value: o.value, text: o.text }; }));
+                // No name on these radios: they sit inside the filter form, and a named
+                // radio would be submitted with it. So the group is kept by hand.
+                var radios = [];
+                function drawList() {
+                    radios.forEach(function (x, i) { x.checked = all[i].value === sel.value; });
+                    shown.textContent = (all.filter(function (o) { return o.value === sel.value; })[0] || all[0]).text;
+                }
+                all.forEach(function (o) {
+                    var lab = document.createElement('label');
+                    var r = document.createElement('input');
+                    r.type = 'radio';
+                    r.disabled = sel.disabled;
+                    r.addEventListener('change', function () {
+                        sel.value = o.value;
+                        drawList();
+                        items.hidden = true;
+                        head.setAttribute('aria-expanded', 'false');
+                    });
+                    radios.push(r);
+                    lab.appendChild(r);
+                    lab.appendChild(document.createTextNode(o.text));
+                    items.appendChild(lab);
+                });
+                drawList();
+                redraws.push(drawList);
+                head.addEventListener('click', function () {
+                    items.hidden = !items.hidden;
+                    head.setAttribute('aria-expanded', String(!items.hidden));
+                });
+                list.appendChild(head);
+                list.appendChild(items);
+                box.appendChild(list);
+            }
+            if (sel.disabled && sel.title) hint(box, sel.title);
+            sel.classList.add('fp-native');
+            sel.parentNode.insertBefore(box, sel.nextSibling);
+        });
+
+        // Dates: the range the list is filtered by, as whole days (date_from / date_to).
+        var range = body.querySelector('.date-range');
+        if (range) {
+            var from = range.querySelector('input[name="date_from"]');
+            var to = range.querySelector('input[name="date_to"]');
+            var iso = function (d) {
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            };
+            var today = new Date();
+            var daysAgo = function (n) { var d = new Date(today); d.setDate(d.getDate() - n); return iso(d); };
+            var PRESETS = [['any', 'Any time', '', ''], ['today', 'Today', iso(today), iso(today)],
+                           ['7d', 'Last 7 days', daysAgo(6), iso(today)], ['30d', 'Last 30 days', daysAgo(29), iso(today)],
+                           ['custom', 'Custom…']];
+            var box = section(range.getAttribute('data-label') || 'Date');
+            var row = document.createElement('div');
+            row.className = 'fp-chips';
+            var cal = document.createElement('div');
+            cal.className = 'fp-cal';
+            var parts = (from.value || to.value || '').split('-');
+            var start = parts.length === 3 ? new Date(+parts[0], +parts[1] - 1, +parts[2]) : today;   // local, not UTC
+            var month = new Date(start.getFullYear(), start.getMonth(), 1);
+            var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            var human = function (s) { var p = s.split('-'); return MON[+p[1] - 1] + ' ' + (+p[2]); };
+
+            function mark(key) {
+                row.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.p === key)); });
+                cal.hidden = key !== 'custom';
+                if (key === 'custom') drawCal();
+            }
+            function drawCal() {
+                var f = from.value, t = to.value || from.value, now = iso(today);
+                var h = '<div class="fp-cal-sum">' + (!f ? 'Tap the first day' : !to.value
+                        ? '<b>' + human(f) + '</b> → tap the last day, or apply for one day'
+                        : '<b>' + human(f) + ' – ' + human(to.value) + '</b>') + '</div>';
+                h += '<div class="fp-cal-head"><button type="button" data-m="-1" aria-label="Previous month">‹</button><b>'
+                   + month.toLocaleString('en', { month: 'long' }) + ' ' + month.getFullYear()
+                   + '</b><button type="button" data-m="1" aria-label="Next month">›</button></div><div class="fp-cal-grid">';
+                ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].forEach(function (d) { h += '<span class="fp-cal-dow">' + d + '</span>'; });
+                var lead = (month.getDay() + 6) % 7, days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+                for (var i = 0; i < lead; i++) h += '<span></span>';
+                for (var d = 1; d <= days; d++) {
+                    var s = iso(new Date(month.getFullYear(), month.getMonth(), d));
+                    var cls = ['fp-day', s === now && 'today', s === f && 'start', f && s === t && 'end', f && s > f && s < t && 'in']
+                              .filter(Boolean).join(' ');
+                    h += '<button type="button" class="' + cls + '" data-d="' + s + '"' + (s > now ? ' disabled' : '') + '><span>' + d + '</span></button>';
+                }
+                cal.innerHTML = h + '</div>';
+            }
+            cal.addEventListener('click', function (e) {
+                var m = e.target.closest('[data-m]'), day = e.target.closest('[data-d]');
+                if (m) { month.setMonth(month.getMonth() + (+m.dataset.m)); drawCal(); }
+                if (day) {
+                    var s = day.dataset.d;
+                    // first tap = start, second = end (swapped if earlier), a third starts over
+                    if (!from.value || to.value) { from.value = s; to.value = ''; }
+                    else if (s < from.value) { to.value = from.value; from.value = s; }
+                    else to.value = s;
+                    drawCal();
+                }
+            });
+            PRESETS.forEach(function (p) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.dataset.p = p[0];
+                b.textContent = p[1];
+                b.addEventListener('click', function () {
+                    if (p[0] !== 'custom') { from.value = p[2]; to.value = p[3]; }
+                    mark(p[0]);
+                });
+                row.appendChild(b);
+            });
+            box.appendChild(row);
+            box.appendChild(cal);
+            function drawDates() {
+                var current = PRESETS.filter(function (p) { return p[0] !== 'custom' && p[2] === from.value && p[3] === to.value; })[0];
+                mark(current ? current[0] : 'custom');
+            }
+            drawDates();
+            redraws.push(drawDates);
+            range.classList.add('fp-native');
+            range.parentNode.insertBefore(box, range.nextSibling);
+        }
+
+        // Closed without Apply (the cross, the dimmed page, Esc) → the fields go back to what
+        // they were when the panel opened. Otherwise a choice left in the panel would ride
+        // along with the next search the moderator types, which sends the whole form.
+        var panel = body.closest('.filter-panel');
+        var fields = Array.prototype.slice.call(panel.querySelectorAll('[name]'));
+        var sortItems = Array.prototype.slice.call(panel.querySelectorAll('.sort-item'));
+        var saved = null;
+        panel.onOpen = function () {
+            saved = {
+                values: fields.map(function (f) { return f.value; }),
+                sort: sortItems.map(function (b) { return b.classList.contains('active'); }),
+            };
+        };
+        panel.onDismiss = function () {
+            if (!saved) return;
+            fields.forEach(function (f, i) { f.value = saved.values[i]; });
+            sortItems.forEach(function (b, i) { b.classList.toggle('active', saved.sort[i]); });
+            redraws.forEach(function (fn) { fn(); });
+            saved = null;
+        };
+
+        // How many filters the list is showing — on the filter button.
+        var form = body.closest('form');
+        var n = Array.prototype.filter.call(body.querySelectorAll('select'), function (s) { return !s.disabled && s.value; }).length;
+        var df = form.elements.date_from, dt = form.elements.date_to;
+        if (df && (df.value || (dt && dt.value))) n += 1;
+        var badge = form.querySelector('.filter-count');
+        if (badge && n) { badge.textContent = n; badge.hidden = false; }
+        // The button's name says the count too — an aria-label replaces its content, badge included.
+        var toggle = form.querySelector('.filter-toggle');
+        if (toggle && n) toggle.setAttribute('aria-label', 'Filters, ' + n + ' set');
+    })();
+
+    // Phone reason sheet: a select marked data-mobile-list is shown as a list of radios
+    // (long reason labels read in full). Picking one writes the value back into the select
+    // and fires its change handlers — the select is what the decision code reads. On a
+    // phone the LLM's reason (data-suggested) is picked in advance when nothing is chosen.
+    document.querySelectorAll('select[data-mobile-list]').forEach(function (sel) {
+        var phone = window.matchMedia('(max-width: 768px)').matches;
+        var suggested = sel.getAttribute('data-suggested') || '';
+        var suggestedRadio = null;
+        var box = document.createElement('div');
+        box.className = 'fp-ui fp-reasons';
+        box.setAttribute('role', 'radiogroup');
+        Array.prototype.forEach.call(sel.options, function (o) {
+            if (!o.value) {   // the "Reason (for …)" placeholder becomes the sheet's heading
+                var title = document.createElement('div');
+                title.className = 'fp-reasons-title';
+                title.textContent = o.text;
+                box.appendChild(title);
+                return;
+            }
+            var lab = document.createElement('label');
+            var r = document.createElement('input');
+            r.type = 'radio';
+            r.name = 'fp-' + sel.id;   // groups the radios; they sit in no <form>, the code reads the select
+            r.value = o.value;
+            r.checked = sel.value === o.value;
+            r.addEventListener('change', function () {
+                sel.value = o.value;
+                sel.dispatchEvent(new Event('change'));
+            });
+            lab.appendChild(r);
+            lab.appendChild(document.createTextNode(o.text));
+            if (o.hasAttribute('data-desktop-only')) {
+                r.disabled = true;   // not reachable by arrow keys either — only the label's toast
+                fpOffItem(lab, 'Available on desktop only');
+            }
+            if (o.value === suggested) {
+                suggestedRadio = r;
+                var tag = document.createElement('span');
+                tag.className = 'fp-suggested';
+                tag.textContent = 'LLM';
+                lab.appendChild(tag);
+            }
+            box.appendChild(lab);
+        });
+        // The other direction: code that sets the select (a reason picking its usual
+        // action, "No violation" from the bottom bar) fires change, and the radio shown
+        // follows — what is on screen is always what Apply sends.
+        sel.addEventListener('change', function () {
+            box.querySelectorAll('input[type="radio"]').forEach(function (x) { x.checked = x.value === sel.value; });
+        });
+        if (phone && !sel.value && suggestedRadio) {
+            sel.value = suggested;
+            suggestedRadio.checked = true;
+        }
+        sel.classList.add('fp-native');
+        sel.parentNode.insertBefore(box, sel.nextSibling);
+    });
+
+    // Content language menus (listing card, the listing in a review, a report's object) are
+    // shown and hidden by their own scripts. On a phone each is a bottom sheet (CSS), and
+    // this watches them open to add what a sheet needs: a head with a close button, the
+    // dimmed page, Esc / a tap outside to close, and the current language marked.
+    (function () {
+        var X = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+        document.querySelectorAll('.lang-menu').forEach(function (menu, n) {
+            function close() { menu.style.display = 'none'; }
+            var titleId = 'lang-sheet-title-' + n;   // an id per menu: a page may hold more than one
+            var head = document.createElement('div');
+            head.className = 'sheet-head m-only';
+            head.innerHTML = '<span class="sheet-title" id="' + titleId + '">Content language</span>'
+                           + '<button type="button" class="btn-icon sheet-close" aria-label="Close">' + X + '</button>';
+            head.querySelector('.sheet-close').addEventListener('click', close);
+            // The page's own "click anywhere closes the menu" must not fire for a tap on the
+            // head: only ✕, the dimmed page and Esc close the sheet.
+            head.addEventListener('click', function (e) { e.stopPropagation(); });
+            menu.insertBefore(head, menu.firstChild);
+            var chip = menu.parentNode.querySelector('.lang-chip');
+            var shownAsSheet = false;
+            // The rows are read afresh each time — today the server renders them, but a list
+            // redrawn on the client must not silently lose the current-language mark.
+            function rows() { return menu.querySelectorAll('button:not(.sheet-close)'); }
+            // The sheet that was open gives the page back: undimmed, no dismissal, focus on the
+            // chip if it was in the sheet (or lost). Only that sheet — a closed menu must not
+            // undim or un-dismiss another sheet (the reason step) on a resize. Assumes no other
+            // sheet is open under this one: _sheetDismiss holds one sheet at a time.
+            function giveBack() {
+                if (!shownAsSheet) return;
+                shownAsSheet = false;
+                document.body.classList.remove('reason-open');
+                setSheetDismiss(null);
+                var el = document.activeElement;
+                if (chip && (!el || el === document.body || menu.contains(el))) chip.focus({ preventScroll: true });
+            }
+            // Everything the phone adds, taken off again: desktop keeps the plain menu. Widened
+            // while open, focus leaves ✕ (hidden on desktop) for the chip.
+            function unsheet() {
+                menu.removeAttribute('role'); menu.removeAttribute('aria-labelledby');
+                rows().forEach(function (b) { b.classList.remove('is-current'); b.removeAttribute('aria-current'); });
+                giveBack();
+            }
+            function sync() {
+                var open = menu.style.display !== 'none';
+                if (!PHONE.matches) { unsheet(); return; }
+                // A dialog as the side panels are: labelled by its visible title, focus on ✕
+                // when it opens and back on the chip when it closes (not aria-modal — Esc and
+                // the dimmed page stay with setSheetDismiss). Rows are plain buttons, the
+                // current one aria-current; the radio look is visual only, no radiogroup role,
+                // which would promise arrow-key navigation the rows do not have.
+                menu.setAttribute('role', 'dialog');
+                menu.setAttribute('aria-labelledby', titleId);
+                if (!open) { giveBack(); return; }
+                document.body.classList.add('reason-open');
+                setSheetDismiss(close);
+                // The chip beside the title shows the current code ("EN"); mark that row.
+                var code = chip ? chip.textContent.trim() : '';
+                rows().forEach(function (b) {
+                    var text = b.textContent.trim();   // "EN — English · original", or just "EN"
+                    var current = !!code && (text === code || text.indexOf(code + ' ') === 0);
+                    b.classList.toggle('is-current', current);
+                    if (current) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+                });
+                if (!shownAsSheet) head.querySelector('.sheet-close').focus({ preventScroll: true });
+                shownAsSheet = true;
+            }
+            new MutationObserver(sync).observe(menu, { attributes: true, attributeFilter: ['style'] });
+            onMediaChange(PHONE, sync);   // a window widened while the sheet is closed, too
+        });
+    })();
+
+    // Queue walking (‹ n of N ›) lives in the breadcrumb row; on a phone it moves into the
+    // navbar, next to the menu button, and goes back when the window grows to desktop.
+    (function () {
+        var pager = document.querySelector('.queue-pager');
+        if (!pager) return;
+        var home = pager.parentNode, before = pager.nextSibling;
+        var mq = window.matchMedia('(max-width: 768px)');
+        function place() {
+            if (mq.matches) document.querySelector('.navbar').insertBefore(pager, document.getElementById('nav-burger'));
+            else home.insertBefore(pager, before);
+        }
+        place();
+        onMediaChange(mq, place);
+    })();
+
+    // Long text clamped to three lines on a phone gets a "More" — only when it is cut.
+    if (window.matchMedia('(max-width: 768px)').matches) {
+        document.querySelectorAll('.clamp-3').forEach(function (el) {
+            if (el.scrollHeight <= el.clientHeight + 1) return;
+            var more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'clamp-more';
+            more.textContent = 'More';
+            more.addEventListener('click', function () {
+                var open = el.classList.toggle('is-open');
+                more.textContent = open ? 'Less' : 'More';
+            });
+            el.parentNode.insertBefore(more, el.nextSibling);
+        });
+    }
+
+    // Copy buttons (IDs on the cards): copy data-copy — the full value, whatever the row
+    // shows (a phone shows IDs shortened) — and tick for a moment. Clipboard API where there
+    // is one, the old execCommand way where there is not.
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('.copy-btn[data-copy]');
+        if (!btn) return;
+        var text = btn.getAttribute('data-copy');
+        function done() {
+            var orig = btn.innerHTML;
+            btn.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+            btn.style.color = 'var(--success)';
+            setTimeout(function () { btn.innerHTML = orig; btn.style.color = ''; }, 1200);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () {});
+        } else {
+            var ta = document.createElement('textarea');
+            ta.value = text; document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); done(); } catch (err) {}
+            document.body.removeChild(ta);
+        }
+    });
+
+    async function logout() {
+        try { await fetch('/auth/api/logout/', { method: 'POST', credentials: 'include' }); } catch (err) {}
+        window.location.href = '/x/5/';
+    }
+
+    // Breadcrumb / Back on a detail page: return to the exact list the moderator came from —
+    // its active chip, filters, page and scroll position, all restored by the browser's back —
+    // instead of the bare list root, which always resets to the "All" chip. Falls back to the
+    // given list URL when the detail was opened directly (no in-app page to go back to).
+    // Back to a list: step back in history only when the previous page IS that list (it
+    // keeps its filters and scroll). Any other previous page — a report the moderator came
+    // through, another card — would send "‹ Listings" somewhere that is not Listings, and
+    // two cards linking to each other made a loop. Then the link goes to the list itself.
+    function dashBack(fallbackUrl) {
+        var ref = null;
+        try { ref = document.referrer ? new URL(document.referrer) : null; } catch (e) {}
+        var target = new URL(fallbackUrl, window.location.href);
+        if (ref && ref.origin === target.origin && ref.pathname === target.pathname) {
+            window.history.back();
+        } else {
+            window.location.href = fallbackUrl;
+        }
+        return false;  // cancel the link's own navigation — we handled it
+    }
+
+    // Lightbox image fallback: 1080 (the CDN preview max) is written for every image, capped
+    // at the source size — but if a legacy/edge variant is missing and 404s, step down the
+    // size ladder instead of showing a broken image. The global broken-image handler skips
+    // lightbox <img>s, so this onerror is what runs.
+    // Photo viewer. A thumbnail passes itself; the viewer walks the photos of that
+    // thumbnail's grid only — a card can hold two grids (a review's photos and its
+    // listing's), and they are separate sets. Arrows / ← → on desktop, swipe on a phone;
+    // double-click or double-tap zooms; Esc, the backdrop or a swipe down closes.
+    var lbImages = [], lbIndex = 0, _lbTrigger = null;
+    function openLightbox(thumb) {
+        var grid = thumb.closest('.photo-grid');
+        var thumbs = grid ? Array.prototype.slice.call(grid.querySelectorAll('.photo-thumb')) : [thumb];
+        lbImages = thumbs.map(function (t) { return t.getAttribute('data-full') || t.src; }).filter(Boolean);
+        if (!lbImages.length) return;
+        lbIndex = Math.max(0, thumbs.indexOf(thumb));
+        _lbTrigger = thumb;
+        var lb = document.getElementById('lightbox');
+        lb.classList.toggle('single', lbImages.length < 2);
+        lbShow();
+        lb.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        lb.querySelector('.lb-close').focus();
+    }
+    function lbShow() {
+        var img = document.getElementById('lb-img');
+        img.classList.remove('zoom');
+        img.src = lbImages[lbIndex];
+        document.getElementById('lb-counter').textContent = (lbIndex + 1) + ' / ' + lbImages.length;
+    }
+    function lbStep(d) {
+        lbIndex = (lbIndex + d + lbImages.length) % lbImages.length;
+        lbShow();
+    }
+    function closeLightbox() {
+        var lb = document.getElementById('lightbox');
+        if (!lb.classList.contains('open')) return;
+        lb.classList.remove('open');
+        document.body.style.overflow = '';
+        if (_lbTrigger && _lbTrigger.focus) _lbTrigger.focus();
+        _lbTrigger = null;
+    }
+    document.addEventListener('keydown', function (e) {
+        if (!document.getElementById('lightbox').classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowLeft') lbStep(-1);
+        else if (e.key === 'ArrowRight') lbStep(1);
+    });
+    (function () {
+        var lb = document.getElementById('lightbox'), img = document.getElementById('lb-img');
+        var x0 = null, y0 = null, lastTap = 0;
+        img.addEventListener('dblclick', function () { img.classList.toggle('zoom'); });
+        lb.addEventListener('touchstart', function (e) {
+            if (e.touches.length !== 1) { x0 = null; return; }   // pinch — leave it to the browser
+            x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+        }, { passive: true });
+        lb.addEventListener('touchend', function (e) {
+            if (x0 === null) return;
+            var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+            x0 = null;
+            if (img.classList.contains('zoom')) return;             // zoomed: a drag is not a swipe
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { if (lbImages.length > 1) lbStep(dx < 0 ? 1 : -1); return; }
+            if (dy > 90 && Math.abs(dy) > Math.abs(dx)) { closeLightbox(); return; }
+            if (e.target === img && Math.abs(dx) < 10 && Math.abs(dy) < 10) {   // a tap: two in a row zoom
+                var now = Date.now();
+                if (now - lastTap < 300) { img.classList.toggle('zoom'); lastTap = 0; e.preventDefault(); }
+                else lastTap = now;
+            }
+        });
+    })();
+
+    var _LB_LADDER = ['1080', '720', '480', '240', '160'];
+    function lbFallback(img) {
+        var m = (img.src || '').match(/\/(\d+)\.webp(\?|#|$)/);
+        if (!m) return;                                   // empty/non-CDN src — nothing to step
+        var i = _LB_LADDER.indexOf(m[1]);
+        if (i === -1 || i + 1 >= _LB_LADDER.length) return;  // unknown size or already smallest
+        img.src = img.src.replace('/' + m[1] + '.webp', '/' + _LB_LADDER[i + 1] + '.webp');
+    }
+
+    // Prefetch a section page when the moderator hovers its tab, so the click lands
+    // on a warm response (server caches primed; browser reuses the page if cacheable).
+    (function () {
+        var done = {};
+        document.querySelectorAll('.nav-tab').forEach(function (tab) {
+            tab.addEventListener('mouseenter', function () {
+                var href = tab.getAttribute('href');
+                if (!href || href === '#' || done[href]) return;
+                done[href] = true;
+                var l = document.createElement('link');
+                l.rel = 'prefetch';
+                l.href = href;
+                document.head.appendChild(l);
+            });
+        });
+    })();
+
+    // Open the native date picker when clicking anywhere on a date field
+    // (the custom calendar icon is decorative; the native indicator is transparent).
+    document.addEventListener('click', function (e) {
+        var wrap = e.target.closest && e.target.closest('.inp-wrap');
+        if (!wrap) return;
+        var d = wrap.querySelector('input[type="date"]');
+        if (d && typeof d.showPicker === 'function') {
+            try { d.showPicker(); } catch (_) {}
+        }
+    });
+
+    // Broken images → replace any failed <img> (avatars, listing photos, …) with
+    // an "image-off" glyph on a grey box, matching the image's size + radius.
+    // 'error' doesn't bubble, so we listen in the capture phase on the document.
+    (function () {
+        var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/><line x1="13.5" y1="13.5" x2="6" y2="21"/><line x1="18" y1="12" x2="21" y2="15"/><path d="M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.05-.22 1.41-.59"/><path d="M21 15V5a2 2 0 0 0-2-2H9"/></svg>';
+        document.addEventListener('error', function (e) {
+            var img = e.target;
+            if (!img || img.tagName !== 'IMG' || img.dataset.brk) return;
+            // An empty src is an intentional placeholder (e.g. a lightbox's <img src="">
+            // populated on tap), not a broken image — leave it alone. Otherwise the empty
+            // src fires 'error' on load and the <img> gets stripped, so tapping a photo
+            // later throws (getElementById → null) and the lightbox never opens.
+            if (!img.getAttribute('src')) return;
+            // Never strip a lightbox's own <img> — it's swapped between sources and must
+            // keep its id even if one source 404s.
+            if (img.closest && img.closest('#lightbox')) return;
+            img.dataset.brk = '1';                     // guard against loops
+            var cs = getComputedStyle(img);
+            var ph = document.createElement('span');
+            ph.className = 'img-broken';
+            ph.style.width = (img.offsetWidth || parseFloat(cs.width) || 40) + 'px';
+            ph.style.height = (img.offsetHeight || parseFloat(cs.height) || 40) + 'px';
+            ph.style.borderRadius = cs.borderRadius;   // keep the original rounding
+            ph.title = 'Image unavailable';
+            ph.innerHTML = ICON;
+            if (img.parentNode) img.parentNode.replaceChild(ph, img);
+        }, true);
+    })();
+    </script>
+</body>
+</html>

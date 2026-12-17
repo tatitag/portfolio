@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OI Beauty — главная</title>
+<!-- Экраны из Figma (Web Concept → Old): «2.1 main» (393×2745) и «3.13 catalog» — карточка товара (393×2334).
+     Петля: прокрутка главной → тап по карточке → открытие карточки → прокрутка → назад → прокрутка вниз → наверх. -->
+<style>
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;}
+  /* телефон по центру окна: absolute + translate, иначе высота 852px растягивает строку грида и он съезжает вниз */
+  .ph{position:absolute;left:50%;top:50%;width:393px;height:852px;border-radius:56px;overflow:hidden;background:#f4f4f4;
+      box-shadow:0 0 0 11px #111, 0 0 0 12.5px #3a3a3a, 0 30px 60px rgba(20,40,70,.22);
+      transform:translate(-50%,-50%) scale(var(--k,1));}
+  .scr{position:absolute;inset:0;overflow:hidden;background:#f4f4f4;will-change:transform;}
+  .feed{position:absolute;left:0;right:0;overflow:hidden;}
+  .feed img{display:block;width:393px;will-change:transform;}
+  #home .feed{top:160px;bottom:103px;}
+  .strip{position:relative;width:393px;height:2482px;will-change:transform;}
+  .strip > img{display:block;width:393px;height:2482px;}
+  .hd{position:absolute;left:0;top:0;width:393px;height:160px;z-index:2;}
+  .tb{position:absolute;left:0;bottom:0;width:393px;height:103px;z-index:2;}
+  #dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:3;}
+  #card{transform:translateX(100%);z-index:4;box-shadow:-8px 0 24px rgba(0,0,0,.08);}
+  #card .feed{top:54px;bottom:0;} #card .feed img{height:2280px;}
+  .st{position:absolute;left:0;top:0;width:393px;height:54px;z-index:2;}
+  .btn{position:absolute;left:15px;top:745px;width:363px;height:66px;z-index:2;}
+  .hi{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#111;z-index:2;}
+  #ob{z-index:6;background:#ffdb01;}
+  .obs{position:absolute;left:0;top:0;width:1179px;height:852px;display:flex;will-change:transform;}
+  .obs img{width:393px;height:852px;flex:none;}
+  .splash{position:absolute;inset:0;width:393px;height:852px;}
+  .tap{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(40,40,40,.28);
+       opacity:0;transform:scale(.6);z-index:9;pointer-events:none;}
+</style></head>
+<body>
+  <div class="ph" id="ph">
+    <div class="scr" id="home">
+      <div class="feed"><div id="hf" class="strip">
+        <img src="feed.webp" alt="Главный экран OI Beauty">
+      </div></div>
+      <img class="hd" src="header.png" alt="">
+      <img class="tb" src="tabbar.webp" alt="">
+    </div>
+    <div id="dim"></div>
+    <!-- онбординг: сплэш → 3 экрана (Figma 1.1.1, 1.2.1–1.2.3) → главная -->
+    <div class="scr" id="ob"><div class="obs" id="obs">
+      <img src="ob-1.webp" alt=""><img src="ob-2.webp" alt=""><img src="ob-3.webp" alt="">
+    </div><img class="splash" id="splash" src="ob-0.webp" alt=""></div>
+    <div class="scr" id="card">
+      <div class="feed"><img id="cf" src="card-feed.webp" alt="Карточка товара"></div>
+      <img class="st" src="card-status.webp" alt="">
+      <img class="btn" src="card-btn.png" alt="">
+      <div class="hi"></div>
+    </div>
+    <div class="tap" id="tap"></div>
+  </div>
+  <script>
+    // телефон ≈ 84% высоты сцены — как в кейсе Waylot
+    function fit(){ var k=Math.min(1,innerHeight*0.84/877,(innerWidth-40)/417); document.getElementById('ph').style.setProperty('--k',k); }
+    addEventListener('resize',fit); fit();
+
+    var $=function(id){return document.getElementById(id);};
+    var EASE='cubic-bezier(.45,0,.15,1)', PUSH='cubic-bezier(.32,.72,0,1)';
+    var hy=0, cy=0;
+    var PAUSE=.65, MOVE=.8;   // темп: паузы и движения короче исходных таймингов
+    function wait(ms){ return new Promise(function(r){ setTimeout(r,ms*PAUSE); }); }
+    function go(el,kf,ms,ease){ return el.animate(kf,{duration:ms*MOVE,easing:ease||EASE,fill:'forwards'}).finished; }
+    function scrollH(to,ms){ var p=go($('hf'),[{transform:'translateY('+(-hy)+'px)'},{transform:'translateY('+(-to)+'px)'}],ms); hy=to; return p; }
+    function scrollC(to,ms){ var p=go($('cf'),[{transform:'translateY('+(-cy)+'px)'},{transform:'translateY('+(-to)+'px)'}],ms); cy=to; return p; }
+    function tap(x,y){ var t=$('tap'); t.style.left=x+'px'; t.style.top=y+'px';
+      return t.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)',offset:.35},{opacity:0,transform:'scale(1.25)'}],{duration:520*MOVE,easing:'ease-out'}).finished; }
+    function push(open){
+      var c=open?['translateX(100%)','translateX(0)']:['translateX(0)','translateX(100%)'];
+      var h=open?['translateX(0)','translateX(-30%)']:['translateX(-30%)','translateX(0)'];
+      var d=open?[0,.12]:[.12,0];
+      return Promise.all([
+        go($('card'),[{transform:c[0]},{transform:c[1]}],480,PUSH),
+        go($('home'),[{transform:h[0]},{transform:h[1]}],480,PUSH),
+        go($('dim'),[{opacity:d[0]},{opacity:d[1]}],480,PUSH)]);
+    }
+    var ox=0;
+    function slide(to){ var p=go($('obs'),[{transform:'translateX('+(-ox)+'px)'},{transform:'translateX('+(-to)+'px)'}],520,PUSH); ox=to; return p; }
+    async function onboarding(){
+      $('ob').style.opacity=1; $('ob').style.transform='none';
+      $('obs').getAnimations().forEach(function(a){a.cancel();}); ox=0;
+      $('splash').getAnimations().forEach(function(a){a.cancel();});
+      $('hf').getAnimations().forEach(function(a){a.cancel();}); hy=0;
+      await wait(1300);                                                     // сплэш
+      await go($('splash'),[{opacity:1},{opacity:0}],450,'ease');
+      for(var i=1;i<=3;i++){
+        await wait(1500);
+        await tap(196,779);                                                 // «Далее»
+        if(i<3) await slide(393*i);
+      }
+      await go($('ob'),[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.04)'}],480,'ease');  // → главная
+    }
+    async function loop(){
+      for(;;){
+        await onboarding();
+        await wait(700);
+        await scrollH(390,1500);            // к «Новинкам»
+        await wait(700);
+        await tap(98,314);                  // тап по карточке товара (фото тинта)
+        await push(true);                   // открытие карточки
+        await wait(1100);
+        await scrollC(640,1700);            // описание, отзывы
+        await wait(1300);
+        await scrollC(0,1100);
+        await wait(500);
+        await tap(24,73);                   // «назад»
+        await push(false);
+        await wait(700);
+        await scrollH(1060,1700);           // Хиты → Выгодные предложения
+        await wait(900);
+        await scrollH(1893,1600);           // низ ленты
+        await wait(1200);
+        await wait(300);                    // петля: снова онбординг
+        $('splash').getAnimations().forEach(function(a){a.cancel();});
+        await go($('ob'),[{opacity:0,transform:'scale(1)'},{opacity:1,transform:'scale(1)'}],450,'ease');
+      }
+    }
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches) loop();
+  </script>
+</body></html>

@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="WaylotCheckboxIcon">
+<g id="Background">
+<path d="M6 2C3.79086 2 2 3.79086 2 6V18C2 20.2091 3.79086 22 6 22H18C20.2091 22 22 20.2091 22 18V6C22 3.79086 20.2091 2 18 2H6Z" fill="#2A90D9"/>
+<mask id="stroke0_0_145" fill="white">
+<path d="M6 2C3.79086 2 2 3.79086 2 6V18C2 20.2091 3.79086 22 6 22H18C20.2091 22 22 20.2091 22 18V6C22 3.79086 20.2091 2 18 2H6Z"/>
+</mask>
+<path d="M18 2H6C3.79086 2 2 3.79086 2 6V18C2 20.2091 3.79086 22 6 22H18C20.2091 22 22 20.2091 22 18V6C22 3.79086 20.2091 2 18 2Z" stroke-width="4" stroke-linecap="square" stroke="#2A90D9" mask="url(#stroke0_0_145)"/>
+</g>
+<path id="Check" d="M19.0674 7.78088L10.0293 16.819L4.93359 11.7233L6.34766 10.3092L10.0283 13.9899L17.6523 6.36682L19.0674 7.78088Z" fill="white"/>
+</g>
+</svg>

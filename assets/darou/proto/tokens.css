@@ -1,0 +1,164 @@
+/* ═══════════════ darou — токены ═══════════════
+   Единственное место, где живут цвета, шрифты, размеры, радиусы, тени и движение.
+   В компонентах и экранах — только var(--…), чисел цвета и кегля там нет.
+   Имена совпадают с описанием проекта (описание-проекта.md) — так же их заводим в Compose. */
+
+@font-face{
+  font-family:'Wix Madefor Display';font-style:normal;font-weight:400 800;font-display:swap;
+  src:url(assets/fonts/wix-madefor-display-cyrillic.woff2) format('woff2');
+  unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face{
+  font-family:'Wix Madefor Display';font-style:normal;font-weight:400 800;font-display:swap;
+  src:url(assets/fonts/wix-madefor-display-latin.woff2) format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,
+                U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+:root{
+  /* ── цвет: поверхности ── */
+  --canvas:#F2F8FE;           /* холст всех экранов — чуть в голубой */
+  --splash:#EBF8FE;           /* сплэш; он же голубой блик фона «Чатов» */
+  --card:#FFFFFF;             /* карточки, поля, кнопки-кружки, чужие пузыри */
+  --surface:#F2F5FA;          /* подложки на белом: аватар-кружок, кнопки модалки, трек спиннера */
+  --press:#EDEDF1;            /* нажатие на белом */
+  --press-soft:#F1F1F4;       /* нажатие на белом, мягче — строки, белая кнопка */
+
+  /* ── цвет: текст ── */
+  --ink:#15151A;              /* основной */
+  --ink-2:#6A6A75;            /* вторичный: пояснения, текстовые кнопки */
+  --ink-3:#9E9EA8;            /* третичный: время, подсказки, плейсхолдеры, иконки в полях */
+  --ink-4:#CDD0DA;            /* заглушки: точки вместо кода */
+
+  /* ── цвет: бренд и действия ── */
+  --accent:#FFDC5C;           /* главные кнопки, «+», бейдж, фокус */
+  --accent-top:#FFE377;       /* градиент жёлтой кнопки: сверху светлее… */
+  --accent-bottom:#FFD447;    /* …снизу темнее */
+  --accent-press:#F5CD3A;
+  --accent-press-top:#F9D653;
+  --accent-press-bottom:#EDC22C;
+  --accent-soft:#FFF4D4;      /* заполненная ячейка кода */
+  --avatar-bg:#FFF4D4;        /* круг под аватаркой, пока картинка грузится */
+  --accent-glow:214,160,0;    /* тень под жёлтой кнопкой отправки (rgb для rgba) */
+  --red:#F04438;              /* ошибки, сброс звонка, «Выйти», удаление */
+
+  /* ── цвет: переписка ── */
+  --bubble-me:#D9ECFF;        /* свои сообщения */
+  --bubble-me-meta:#4F74A3;   /* время и «прочитано» на своём пузыре */
+  --bubble-me-tick:#8FB3DE;   /* «доставлено, не прочитано» */
+
+  /* ── цвет: фон-градиент (.grad) — rgb для rgba ── */
+  --glow-base:#FDFCFB;
+  --glow-blue:221,243,254;    /* #DDF3FE — блик слева сверху (чат) */
+  --glow-blue-soft:235,248,254; /* #EBF8FE — тот же блик светлее (список чатов) */
+  --glow-pink:248,221,240;    /* #F8DDF0 — блик справа снизу */
+
+  /* ── цвет: тёмный экран (звонок) ── */
+  --dark:#15151A;
+  --on-dark:#FFFFFF;
+  --on-dark-2:rgba(255,255,255,.55);
+  --on-dark-surface:rgba(255,255,255,.13);
+
+  /* ── цвет: стекло (плашки чатов, поле сообщения) ── */
+  --glass:rgba(255,255,255,.82);
+  --glass-strong:rgba(255,255,255,.96);   /* нажатая плашка */
+  --glass-composer:rgba(255,255,255,.8);
+  --glass-soft:rgba(255,255,255,.45);    /* матовая подложка переключателя */
+  --glass-card:rgba(255,255,255,.78);    /* карточка чата в карусели */
+  --fill-soft:rgba(21,21,26,.09);        /* лёгкая кнопка на карточке */
+  --fill-soft-press:rgba(21,21,26,.14);
+  --scrim:rgba(21,21,26,.32);             /* затемнение под модалкой */
+  --scrim-soft:rgba(21,21,26,.12);        /* приглушение переписки под меню сообщения */
+  --busy-track:rgba(21,21,26,.2);         /* кольцо загрузки в кнопке */
+
+  /* ── тени ── */
+  --shadow-rgb:30,58,96;      /* синеватая база: серая тень на голубом холсте грязнит */
+  --glass-rgb:70,100,160;     /* база теней стекла */
+  --shadow:0 2px 8px rgba(var(--shadow-rgb),.05),0 1px 2px rgba(var(--shadow-rgb),.035);   /* белое на холсте */
+  --shadow-toast:0 10px 28px rgba(var(--shadow-rgb),.17),0 2px 6px rgba(var(--shadow-rgb),.09);
+  --shadow-push:-12px 0 32px -16px rgba(var(--shadow-rgb),.22);        /* край экрана при переходе */
+  --shadow-dialog:0 24px 60px -12px rgba(30,40,80,.35);
+  --shadow-glass:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.5),
+                 0 6px 16px -8px rgba(var(--glass-rgb),.18),0 1px 2px rgba(var(--glass-rgb),.05);
+  --shadow-glass-lg:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.5),
+                 0 12px 32px -12px rgba(var(--glass-rgb),.25),0 2px 6px rgba(var(--glass-rgb),.06);
+  --shadow-accent:0 4px 12px -4px rgba(var(--accent-glow),.35);
+  --shadow-ava-lg:0 24px 40px -18px rgba(var(--shadow-rgb),.35);   /* крупная аватарка в карусели */
+  --edge-light:inset 0 0 0 1px rgba(255,255,255,.6);              /* светлая кромка стекла */
+  --shadow-float:0 30px 60px -22px rgba(var(--shadow-rgb),.45),0 8px 22px -10px rgba(var(--shadow-rgb),.18);   /* карточка над фоном (карусель) */
+  --shadow-lift:0 18px 40px -12px rgba(var(--glass-rgb),.35),0 4px 10px rgba(var(--glass-rgb),.08);   /* поднятая плашка при перетаскивании */
+
+  /* ── заливки-градиенты ── */
+  --fill-accent:linear-gradient(180deg,var(--accent-top) 0%,var(--accent) 50%,var(--accent-bottom) 100%);
+  --fill-accent-press:linear-gradient(180deg,var(--accent-press-top) 0%,var(--accent-press) 50%,var(--accent-press-bottom) 100%);
+
+  /* ── шрифты ── */
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Segoe UI',system-ui,Roboto,'Helvetica Neue',Arial,sans-serif;
+  --font-head:'Wix Madefor Display',var(--font);   /* заголовки и цифры кода */
+
+  /* ── типографика: стиль = вес / кегль / интерлиньяж / гарнитура + трекинг ──
+     Один стиль — один класс .t-*; «по месту» кегль и вес не задаются. */
+  --text-display:600 36px/1.02 var(--font-head);  --track-display:-.025em;  /* заголовок экрана */
+  --text-title:700 30px/1.1 var(--font-head);     --track-title:-.02em;     /* заголовок экрана-состояния */
+  --text-heading:600 19px/1.25 var(--font-head);  --track-heading:-.01em;   /* имя в шапке чата, заголовок модалки */
+  --text-item:400 18px/1.25 var(--font);          --track-item:0;           /* строка списка */
+  --text-name:500 18px/1.25 var(--font);          /* имя собеседника в списке чатов (700 тяжелил, 400 терялся) */
+  --text-name-sm:500 16px/1.25 var(--font);       /* то же имя в шапке чата — там ~120 px между кнопками */
+  --text-item-light:300 18px/1.25 var(--font);    /* имя в «Кто заходит?» */
+  --text-body:400 17px/1.4 var(--font);           --track-body:0;           /* статус звонка */
+  --text-lead:300 17px/1.4 var(--font);           --track-lead:0;           /* пояснение под заголовком состояния */
+  --text-message:300 17px/1.45 var(--font);       --track-message:0;        /* текст сообщения */
+  --text-field:300 17px/20px var(--font);         --track-field:-.1px;      /* поля ввода */
+  --text-button:400 16px/20px var(--font);        --track-button:-.1px;     /* кнопки */
+  --text-secondary:300 15px/1.36 var(--font);     --track-secondary:-.1px;  /* подписи, превью в списке */
+  --text-toast:400 15px/1.3 var(--font);          --track-toast:.1px;
+  --text-caption:400 13px/1.35 var(--font);       --track-caption:.2px;     /* время, подсказки, ошибки, бейдж */
+  --text-badge-sm:500 11px/1 var(--font);                                  /* маленький бейдж на аватарке 40 */
+  --text-micro:300 12px/1.45 var(--font);         --track-micro:.3px;       /* время в пузыре */
+  --text-code:500 40px/1.2 var(--font-head);      --track-code:4px;         /* мой код */
+  --text-cell:400 28px/1.2 var(--font-head);                               /* ячейка ввода кода */
+  --text-key:500 28px/1.2 var(--font);                                     /* клавиша цифровой клавиатуры */
+  --text-call-name:700 34px/1.1 var(--font-head); --track-call-name:-.02em;
+  --text-compose:300 17px/1.3 var(--font);                                 /* поле сообщения в чате */
+
+  /* ── размеры ── */
+  --btn-h:60px;               /* обычная кнопка */
+  --btn-main-h:68px;          /* главная жёлтая и белая «Отменить» */
+  --btn-text-h:48px;          /* текстовая вторичная */
+  --btn-dialog-h:56px;        /* кнопки модалки */
+  --btn-main-w:80%;           /* ширина главной кнопки от колонки */
+  --circle:52px;              /* круглые кнопки в шапках */
+  /* аватарка: один круг, размер — по месту показа */
+  --ava-xs:40px;              /* шапка чата */
+  --ava-md:52px;              /* своя в шапке «Чатов» — в размер круглых кнопок */
+  --ava-list:56px;            /* плашки списков: чаты, «Кто заходит?» */
+  --ava-pick:64px;            /* сетка выбора, «Профиль» */
+  --ava-lg:104px;             /* профиль собеседника, «не отвечает», «Чат создан» */
+  --ava-xl:120px;             /* звонок, «Запрос» */
+  --icon:24px;
+  --side:24px;                /* поля экрана с формой */
+  --capsule-inset:12px;       /* капсула внизу чата: от боковых краёв… */
+  --capsule-bottom:26px;      /* …и от нижнего */
+
+  /* ── скругления ── */
+  --r-pill:100px;
+  --r-card:30px;              /* плашки чатов, карточки профилей, модалка: 46 (угол телефона) − 16 */
+  --r-bubble:22px;
+  --r-bubble-tail:6px;
+  --r-toast:18px;
+  --r-menu:20px;              /* меню сообщения */
+  --r-cell:18px;
+  --r-key:22px;
+  --r-code:40px;
+  --r-composer:32px;
+  --r-card-lg:34px;           /* карточка чата в карусели */
+  --r-phone:46px;
+
+  /* ── просветы ── */
+  --gap-stack:16px;           /* поля и карточки в вертикальном стеке */
+  --gap-group:22px;           /* от текста до группы полей / плашки кода */
+
+  /* ── движение ── */
+  --ease-out:cubic-bezier(.32,.72,0,1);
+  --dur-push:.45s;
+}
