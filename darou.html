@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Таня Таганович — Продуктовый дизайнер</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preload" as="image" href="assets/bg-winter.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,7 +18,7 @@
   html,body{height:100%; overscroll-behavior-x:none;}
   body{
     margin:0; font-family:Inter,-apple-system,sans-serif; color:#33475a;
-    background:url("assets/bg-winter.png") center center / cover no-repeat fixed, #16233b;
+    background:url("assets/bg-winter.webp") center center / cover no-repeat fixed, #16233b;
     overflow:hidden;
     -webkit-font-smoothing:antialiased;
   }
@@ -811,10 +812,12 @@
 
   /* ---------- preloader: blurred courtyard + resting mitten + spark loader ---------- */
   #loader{position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
-          opacity:1; transition:opacity .6s ease;}
+          opacity:1; transition:opacity .6s ease; background:#16233b; overflow:hidden;}   /* непрозрачный с первого кадра */
   #loader.hide{opacity:0; pointer-events:none;}
-  #loader .ld-bg{position:absolute; inset:0; background:url("assets/bg-winter.png") center center / cover no-repeat;
-          filter:blur(22px) brightness(.82); transform:scale(1.12);}
+  /* фон заставки — крошечная копия двора прямо в странице: под блюром не отличить, а грузить нечего.
+     Края вынесены за экран, чтобы размытие не тянуло пустоту по бокам. */
+  #loader .ld-bg{position:absolute; inset:-80px; background:url("data:image/webp;base64,UklGRrwCAABXRUJQVlA4ILACAABwDgCdASpAACgAPrVMnEmnJKKhLVzMkOAWiWwAsR6vRWAHu+RltuXdqvoAdLR/uaB82oqlH3zlxXf4ascaqAQXC3Sb6FMCBR+70zdmshcpTTWmjRevUFnJVkbjA1fAm/tBqXUeUzoTwMUmamg6prwkRsNiSKHLpfuAO0cgAP7xRja8PQnPhGCn1FkI0pFaLgBGz7XAFjO9ghNRm2YCB2N7NfzBAkJ+vNhfip+kPqaIPXmCSCIDLyK5zVVwGiO8rB0Y3nxCe36a098FwH1l0YPq+0fkHPRE4YFSTpWrSDzUWoVqthy5T3GwNmROxRsE/q07r4IBkE+tkLdstv/DfKp0mNgjL9ip6B0weYmjTmTluCNdtzKiiYWtkxC7teNdLMyydVFqCKt0LwgcsYj1Jna93dDWoAwuVjrJacFzZrNE/89SOXoljZXaf9aGey/zFigIT+FY/kkgpdP/DieenlxWNyQouEihvycl4i57X7mi92iHKBL077t+clpEvQst179S0BVtb7uPfP3cbVgDkjy1jXwio7ZYL9XqY6B/hpUrmsGQxADLcp3G0O1ilalU4HVbz8gmyv3BBsm0UHnM2ZTfclmiXiDPMsf3C4jmDzErEDZ2qHzqVZhHcxiciFNSxXO/FikI4ZuxQmyGX7qoPtIwQsLFzCSK97qSSVfVlO3ctRDkRYhxfxWcZnaIwVmwoqgjkiqElCAdoCVx7itz8xmoD2jy3WxeBTK3hFh8xhLcOcDQqVR/Hm6NqP5ag8kIPweg8kxTx/dkN3FiMCUH2n3yj42WDOMIlOS/i7CZGxD7Xa3SsPJP7ca4rW3rHagnGFLgCYUv4G5WUjbkCWH9gCQlSDooP5jc1PztbvspeOHxTi6IRLLI+Dd4865dXds4E7NbVo2PLKDrAuKLkEi1wAAA") center center / cover no-repeat;
+          filter:blur(22px) brightness(.82);}
   #loader .ld-bg::after{content:""; position:absolute; inset:0; background:rgba(16,26,44,.32);}
   #loader .ld-center{position:relative; display:flex; flex-direction:column; align-items:center; gap:22px; text-align:center;}
   #loader .ld-mitten{width:200px; height:auto; transform:translateX(26px);
@@ -846,9 +849,10 @@
   /* ═════════ телефон (≤760px): главная — экран телефона, кейсы — одна колонка со сценами в тексте ═════════ */
   @media (max-width:760px){
     html,body{height:auto;}
-    body{overflow-x:hidden; overflow-y:auto; background:#16233b;}
-    body::before{content:""; position:fixed; inset:0; z-index:-1;
-         background:url("assets/bg-winter.png") 50% 50% / cover no-repeat;}
+    body{overflow-x:hidden; overflow-y:auto; background:transparent;}
+    html{background:#16233b;}
+    body::before{content:""; position:fixed; top:-20vh; bottom:-20vh; left:0; right:0; z-index:-1;   /* с запасом под панели Safari */
+         background:url("assets/bg-winter.webp") 50% 50% / cover no-repeat;}
     .canvas{width:100%; height:auto; min-height:100svh; overflow:visible;
          display:flex; flex-wrap:wrap; justify-content:center; align-content:flex-start;
          gap:30px 6px; padding:112px 16px 170px;}
@@ -868,7 +872,15 @@
     .folder:hover .fico,.file:hover .doc{transform:none;}
     #puppy{bottom:46px; left:calc(50% - 40px);}
 
-    #finwin .win,#pdfwin .win,#aboutwin .win{width:100vw; height:100vh; height:100dvh; max-height:none; border-radius:0;}
+    /* окна на весь экран; подложка уходит под панели Safari сверху и снизу */
+    #loader{top:-20vh; bottom:-20vh;}
+    #finwin,#pdfwin,#aboutwin{top:-20vh; bottom:-20vh; padding:20vh 0; background:#fff;}
+    #finwin .win,#pdfwin .win,#aboutwin .win{width:100vw; height:100vh; height:100dvh; max-height:none; border-radius:0; box-shadow:none;}
+    #finwin .dot.y,#finwin .dot.g,#pdfwin .dot.y,#pdfwin .dot.g,#aboutwin .dot.y,#aboutwin .dot.g{display:none;}
+    #finwin .title,#pdfwin .title,#aboutwin .title{position:static; flex:1 1 auto; min-width:0; padding:0 6px; text-align:center;
+         white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    #finwin .bar::after,#pdfwin .bar::after,#aboutwin .bar::after{content:""; flex:0 0 16px;}   /* противовес крестику — заголовок по центру */
+    #finwin .fin-nav{margin-left:4px;}
     #finwin .bar,#pdfwin .bar,#aboutwin .bar{height:48px;}
     #finwin .dot,#pdfwin .dot,#aboutwin .dot{width:16px; height:16px;}
     #finwin .dot.r::before,#pdfwin .dot.r::before,#aboutwin .dot.r::before{content:""; position:absolute; inset:-14px;}
@@ -1914,5 +1926,5 @@
     rest();   // start life as the resting mitten
   })();
 </script>
-<style id="casepage-fullwidth">#loader{display:none!important}body{overflow:hidden!important}#board,#dock,.dock,#topbar{visibility:hidden;}#finwin{background:#e9eef4; align-items:stretch; justify-content:center;}#finwin .win{width:100%; max-width:1500px; height:100vh; height:100dvh; max-height:100vh; max-height:100dvh; margin:0 auto; border-radius:0; box-shadow:none; transform:none!important; opacity:1!important; transition:none!important;}#finwin .bar{display:none!important}#finwin .fin-fab{display:none!important}</style><script>(function(){document.title="darou \u2014 \u043a\u0435\u0439\u0441";var w=document.getElementById('finwin'); if(!w) return;var mo=new MutationObserver(function(){ if(!w.classList.contains("open")) w.classList.add("open"); });mo.observe(w,{attributes:true,attributeFilter:['class']});function go(n){ try{ if(window.__openCase && window.__openCase("darou")){ w.classList.add("open"); return; } }catch(e){} if(n<160) setTimeout(function(){go(n+1);},40); }if(document.readyState==='loading'){ addEventListener('DOMContentLoaded',function(){go(0);}); } else { go(0); }})();</script></body>
+<style id="casepage-fullwidth">#loader{display:none!important}body{overflow:hidden!important}#board,#dock,.dock,#topbar{visibility:hidden;}#finwin{background:#e9eef4; align-items:stretch; justify-content:center;}#finwin .win{width:100%; max-width:1500px; height:100vh; height:100dvh; max-height:100vh; max-height:100dvh; margin:0 auto; border-radius:0; box-shadow:none; transform:none!important; opacity:1!important; transition:none!important;}#finwin .bar{display:none!important}#finwin .fin-fab{display:none!important}@media (max-width:760px){#finwin{background:#fbfcfe}}</style><script>(function(){document.title="darou \u2014 \u043a\u0435\u0439\u0441";var w=document.getElementById('finwin'); if(!w) return;var mo=new MutationObserver(function(){ if(!w.classList.contains("open")) w.classList.add("open"); });mo.observe(w,{attributes:true,attributeFilter:['class']});function go(n){ try{ if(window.__openCase && window.__openCase("darou")){ w.classList.add("open"); return; } }catch(e){} if(n<160) setTimeout(function(){go(n+1);},40); }if(document.readyState==='loading'){ addEventListener('DOMContentLoaded',function(){go(0);}); } else { go(0); }})();</script></body>
 </html>
