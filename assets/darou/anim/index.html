@@ -100,7 +100,7 @@ function hl(k){
 }
 function fit(){
   const w = TWO ? 2 * 412 + 64 : S === 'docs' ? 412 + 64 + 470 : 412;
-  stage.style.setProperty('--k', Math.min(1, innerHeight * .7 / (TWO ? 868 + 56 : 868), (innerWidth - 40) / w).toFixed(4));
+  stage.style.setProperty('--k', Math.min(1, innerHeight * (innerWidth < 600 ? .93 : .7) / (TWO ? 868 + 56 : 868), (innerWidth - 40) / w).toFixed(4));
 }
 fit(); addEventListener('resize', fit);
 

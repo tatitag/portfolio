@@ -48,7 +48,7 @@
     <div class="tap" id="tap"></div>
   </div>
   <script>
-    function fit(){ var k=Math.min(1,innerHeight*0.84/877,(innerWidth-40)/417); document.getElementById('ph').style.setProperty('--k',k); }
+    function fit(){ var k=Math.min(1,innerHeight*(innerWidth<600?.95:.84)/877,(innerWidth-(innerWidth<600?20:40))/417); document.getElementById('ph').style.setProperty('--k',k); }
     addEventListener('resize',fit); fit();
 
     var $=function(id){return document.getElementById(id);};

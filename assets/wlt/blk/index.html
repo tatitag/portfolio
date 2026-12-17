@@ -164,7 +164,7 @@
 <script>
 const ph = document.getElementById('ph'), $ = id => document.getElementById(id);
 let K = 1;
-function fit(){ K = Math.min(1, innerHeight * .72 / 941, (innerWidth - 40) / 436); ph.style.setProperty('--k', K.toFixed(4)); }
+function fit(){ K = Math.min(1, innerHeight * (innerWidth < 600 ? .95 : .72) / 941, (innerWidth - (innerWidth < 600 ? 20 : 40)) / 436); ph.style.setProperty('--k', K.toFixed(4)); }
 fit(); addEventListener('resize', fit);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 

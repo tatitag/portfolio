@@ -842,6 +842,70 @@
     42%{opacity:1; transform:scale(1) rotate(0deg);}
     68%{opacity:.58; transform:scale(.72) rotate(9deg);}
   }
+
+  /* ═════════ телефон (≤760px): главная — экран телефона, кейсы — одна колонка со сценами в тексте ═════════ */
+  @media (max-width:760px){
+    html,body{height:auto;}
+    body{overflow-x:hidden; overflow-y:auto; background:#16233b;}
+    body::before{content:""; position:fixed; inset:0; z-index:-1;
+         background:url("assets/bg-winter.png") 50% 50% / cover no-repeat;}
+    .canvas{width:100%; height:auto; min-height:100svh; overflow:visible;
+         display:flex; flex-wrap:wrap; justify-content:center; align-content:flex-start;
+         gap:30px 6px; padding:112px 16px 170px;}
+    .topbar{position:absolute; inset:22px 16px auto 20px; align-items:flex-start;}
+    .brand{font-size:13px; line-height:1.55;}
+    .brand .sep{display:none;} .brand .role{display:block;}
+    .socials{gap:10px;}
+    .chip.open{max-width:calc(100vw - 150px);}
+    .drag{position:relative!important; left:auto!important; top:auto!important;
+          touch-action:manipulation; cursor:pointer;}
+    .portrait{order:1; margin:0 calc((100% - 200px) / 2) 4px;}
+    .portrait:hover{transform:rotate(-3deg);}
+    .note{order:2; width:100%; max-width:330px;}
+    .note.white{order:3; margin-top:-12px;}
+    .folder,.file{order:4; width:31%; max-width:112px;}
+    .file{order:5;}
+    .folder:hover .fico,.file:hover .doc{transform:none;}
+    #puppy{bottom:46px; left:calc(50% - 40px);}
+
+    #finwin .win,#pdfwin .win,#aboutwin .win{width:100vw; height:100vh; height:100dvh; max-height:none; border-radius:0;}
+    #finwin .bar,#pdfwin .bar,#aboutwin .bar{height:48px;}
+    #finwin .dot,#pdfwin .dot,#aboutwin .dot{width:16px; height:16px;}
+    #finwin .dot.r::before,#pdfwin .dot.r::before,#aboutwin .dot.r::before{content:""; position:absolute; inset:-14px;}
+    #finwin .dot.r::after,#pdfwin .dot.r::after,#aboutwin .dot.r::after{opacity:1;}
+    #finwin .fin-body{padding:22px 16px 30px;}
+    #finwin .fin-grid{gap:24px 14px;}
+    #finwin .fin-fab{display:none!important;}
+    #finwin .fin-links{grid-template-columns:1fr;}
+    #aboutwin .body{padding:22px 20px 34px;}
+
+    #finwin .fin-body.m{padding:0;}
+    #finwin .fin-body.m .cs-2col{display:block; height:100%;}
+    #finwin .fin-body.m .cs-info-col{height:100%; overflow-y:auto; -webkit-overflow-scrolling:touch;}
+    #finwin .cs-info-col .cs-col{padding:20px 18px 40px;}
+    #finwin .fin-body.casestudy .cs-col{padding:0 18px;}
+    #finwin .cs-title{font-size:30px;}
+    #finwin .cs-h{font-size:20px; margin:44px 0 12px;}
+    #finwin .cs-p,#finwin .cs-ul li{font-size:15px;}
+    #finwin .cs-stats{grid-template-columns:repeat(2,1fr);}
+    #finwin .cs-stat-n{font-size:28px;}
+    #finwin .cs-stat-c{white-space:normal;}
+    #finwin .cs-media.cs-duo,#finwin .cs-media.cs-trio,#finwin .cs-compare{grid-template-columns:1fr;}
+    #finwin .cs-flow-step{white-space:normal;}
+    #finwin .cs-table{font-size:13px;} #finwin .cs-table th,#finwin .cs-table td{padding:9px 10px;}
+    #finwin .cs-endpad{display:none;}
+    /* сцена кейса прямо в тексте */
+    #finwin .m-scene{position:relative; margin:18px -6px 24px; background:#e8ecf1; border-radius:18px; overflow:hidden;}
+    #finwin .m-scene .cs-scene{position:relative; inset:auto; opacity:1; pointer-events:auto; padding:12px;}
+    #finwin .m-scene .cs-scene img{height:auto;}
+    #finwin .m-scene .cs-scene.cs-rounded img{max-width:100%; max-height:none;}
+    #finwin .m-embed{height:min(76svh,640px);}
+    #finwin .m-embed .cs-scene{height:100%; padding:0;}
+    #finwin .m-scene .cs-scene video{height:auto;}
+    #finwin .m-proto{margin:18px -6px 24px;}
+    #finwin .m-proto .cs-proto{margin:0;}
+    #finwin .m-proto .cs-proto-vp{height:auto; aspect-ratio:16/10;}
+  }
 </style>
 </head>
 <body>
@@ -856,6 +920,7 @@
     </div>
   </div>
 </div>
+<script>window.__mob=window.matchMedia('(max-width:760px)');</script>
 <script>(function(){var l=document.getElementById('loader');if(!l)return;
   var MIN=3000, start=Date.now();
   function hide(){l.classList.add('hide');setTimeout(function(){l.style.display='none';},700);}
@@ -958,7 +1023,7 @@
   </a>
 
   <!-- resume -->
-  <a class="drag file" id="resumeFile" href="assets/resume.pdf" style="left:90%; top:13%;">
+  <a class="drag file" id="resumeFile" href="assets/resume.pdf" target="_blank" rel="noopener" style="left:90%; top:13%;">
     <div class="doc"><span class="corner"></span><span class="pdf">PDF</span>
       <div class="lines"><i></i><i></i><i></i><i></i></div></div>
     <div class="cap"><span class="label">resume.pdf</span></div>
@@ -1342,6 +1407,51 @@
       new MutationObserver(function(){ document.querySelectorAll('.sq:not([data-fit])').forEach(function(e){ e.setAttribute('data-fit','1'); fit(e); if(ro) ro.observe(e); }); })
         .observe(document.documentElement, {childList:true, subtree:true});
     })();
+    // Телефон: левая колонка со сценой убирается, каждая сцена встаёт в текст после своего заголовка.
+    function mobilizeCase(body){
+      const col=body.querySelector('.cs-info-col .cs-col'), pcol=body.querySelector('.cs-proto-col');
+      if(!col||!pcol) return;
+      body.classList.add('m');
+      const top=col.querySelector('.cs-badges')||col.querySelector('.cs-hero');
+      const sw=pcol.querySelector('.cs-stagewrap');
+      if(sw){
+        const tagged=Array.prototype.slice.call(col.querySelectorAll('[data-scene]'));
+        let prev=top;
+        Array.prototype.slice.call(sw.querySelectorAll('.cs-scene')).forEach(function(sc,i){
+          sc.classList.remove('on');
+          const f=sc.querySelector('iframe'); if(f) f.src='about:blank';
+          const v=sc.querySelector('video'); if(v){ v.loop=true; v.removeAttribute('preload'); }
+          const box=document.createElement('div'); box.className='m-scene m-'+(sc.dataset.type||'x'); box.appendChild(sc);
+          const t=tagged.filter(function(el){ return +el.dataset.scene===i; })[0];
+          const at=(t&&i>0)?t:prev;
+          if(at) at.after(box); else col.prepend(box);
+          prev=box;
+        });
+      } else {
+        const pr=pcol.querySelector('.cs-proto');
+        if(pr){ const box=document.createElement('div'); box.className='m-proto'; box.appendChild(pr); if(top) top.after(box); else col.prepend(box); }
+      }
+      pcol.remove();
+    }
+    // Сцена играет, пока видна; ушла с экрана — живая страница выгружается, видео на паузе.
+    function mobileScenesIO(body){
+      const root=body.querySelector('.cs-info-col');
+      const on=function(sc){
+        if(sc.classList.contains('on')) return; sc.classList.add('on');
+        const f=sc.querySelector('iframe'); if(f&&f.dataset.src&&f.getAttribute('src')==='about:blank') f.src=f.dataset.src;
+        const v=sc.querySelector('video'); if(v){ try{v.currentTime=0;}catch(e){} const p=v.play&&v.play(); if(p&&p.catch) p.catch(function(){}); }
+      };
+      const off=function(sc){
+        if(!sc.classList.contains('on')) return; sc.classList.remove('on');
+        const f=sc.querySelector('iframe'); if(f&&f.dataset.src) f.src='about:blank';
+        const v=sc.querySelector('video'); if(v&&v.pause) v.pause();
+      };
+      const io=new IntersectionObserver(function(es){
+        es.forEach(function(e){ const sc=e.target.querySelector('.cs-scene'); if(!sc) return; if(e.isIntersecting) on(sc); else off(sc); });
+      },{root:root, threshold:.25});
+      body.querySelectorAll('.m-scene').forEach(function(b){ io.observe(b); });
+      window.__caseIO=io;
+    }
     function renderCase(cid, openUrl){
       const blocks=CASES_DATA[cid]||[];
       const lead=blocks.find(b=>b.t==='proto'||b.t==='showcase');
@@ -1358,6 +1468,7 @@
         h=(cover?csBlock(cover):'')+'<article class="cs"><div class="cs-col">'+rest+'</div></article>';
       }
       body.innerHTML=h;
+      if(lead && window.__mob.matches) mobilizeCase(body);
       // Chrome treats the grid's %-height as indefinite for fr track sizing, so a single
       // auto/fr row won't fill — leaving an empty strip under the left showcase. Lock the
       // row to the grid's pixel height (recomputed on resize) so both columns fill fully.
@@ -1391,6 +1502,7 @@
       }
       if(window.__caseIO){ window.__caseIO.disconnect(); window.__caseIO=null; }
       const stagewrap=body.querySelector('.cs-stagewrap');
+      if(body.classList.contains('m')) mobileScenesIO(body);
       if(stagewrap){
         const root=body.querySelector('.cs-info-col');
         const scenes=Array.prototype.slice.call(stagewrap.querySelectorAll('.cs-scene'));
@@ -1599,6 +1711,7 @@
       let sx,sy,ox,oy,moved=false,drag=false,downT=null;
       el.addEventListener('pointerdown',e=>{
         if(e.button!==0) return;
+        if(window.__mob.matches){ drag=false; moved=false; downT=e.target; return; }   // телефон: только тап, страница листается
         drag=true; moved=false; downT=e.target;
         const r=el.getBoundingClientRect();
         el.style.left=r.left+'px'; el.style.top=r.top+'px';
@@ -1619,6 +1732,7 @@
           if(downT && downT.closest && downT.closest('.pcap')){ window.__aboutOpen && window.__aboutOpen(); }
           else if(window.__thaw){ window.__thaw(); }
         } else if(el.id==='resumeFile'){
+          if(window.__mob.matches) return;   // на телефоне PDF открывается сам, во вкладке
           e.preventDefault(); window.__pdfOpen && window.__pdfOpen();
         } else if(el.classList.contains('folder')){
           e.preventDefault(); window.__finOpen && window.__finOpen(el.dataset.folder);
@@ -1768,5 +1882,5 @@
     rest();   // start life as the resting mitten
   })();
 </script>
-<style id="casepage-fullwidth">#loader{display:none!important}body{overflow:hidden!important}#board,#dock,.dock,#topbar{visibility:hidden;}#finwin{background:#e9eef4; align-items:stretch; justify-content:center;}#finwin .win{width:100%; max-width:1500px; height:100vh; max-height:100vh; margin:0 auto; border-radius:0; box-shadow:none; transform:none!important; opacity:1!important; transition:none!important;}#finwin .bar{display:none!important}#finwin .fin-fab{display:none!important}</style><script>(function(){document.title="Waylot Web \u2014 \u043a\u0435\u0439\u0441";var w=document.getElementById('finwin'); if(!w) return;var mo=new MutationObserver(function(){ if(!w.classList.contains("open")) w.classList.add("open"); });mo.observe(w,{attributes:true,attributeFilter:['class']});function go(n){ try{ if(window.__openCase && window.__openCase("desktop")){ w.classList.add("open"); return; } }catch(e){} if(n<160) setTimeout(function(){go(n+1);},40); }if(document.readyState==='loading'){ addEventListener('DOMContentLoaded',function(){go(0);}); } else { go(0); }})();</script></body>
+<style id="casepage-fullwidth">#loader{display:none!important}body{overflow:hidden!important}#board,#dock,.dock,#topbar{visibility:hidden;}#finwin{background:#e9eef4; align-items:stretch; justify-content:center;}#finwin .win{width:100%; max-width:1500px; height:100vh; height:100dvh; max-height:100vh; max-height:100dvh; margin:0 auto; border-radius:0; box-shadow:none; transform:none!important; opacity:1!important; transition:none!important;}#finwin .bar{display:none!important}#finwin .fin-fab{display:none!important}</style><script>(function(){document.title="Waylot Web \u2014 \u043a\u0435\u0439\u0441";var w=document.getElementById('finwin'); if(!w) return;var mo=new MutationObserver(function(){ if(!w.classList.contains("open")) w.classList.add("open"); });mo.observe(w,{attributes:true,attributeFilter:['class']});function go(n){ try{ if(window.__openCase && window.__openCase("desktop")){ w.classList.add("open"); return; } }catch(e){} if(n<160) setTimeout(function(){go(n+1);},40); }if(document.readyState==='loading'){ addEventListener('DOMContentLoaded',function(){go(0);}); } else { go(0); }})();</script></body>
 </html>
