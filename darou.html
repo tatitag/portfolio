@@ -906,6 +906,23 @@
     #finwin .m-proto .cs-proto{margin:0;}
     #finwin .m-proto .cs-proto-vp{height:auto; aspect-ratio:16/10;}
   }
+
+  /* тост «откройте на компьютере» — только на телефоне, раз за визит */
+  #mtoast{display:none;}
+  @media (max-width:760px){
+    #mtoast{display:flex; position:fixed; z-index:900; top:max(12px, env(safe-area-inset-top)); left:12px; right:12px;
+         align-items:center; gap:12px; padding:12px 8px 12px 16px; border-radius:16px;
+         background:rgba(22,35,59,.72); color:#eef4fb; font:500 14px/1.35 Inter,system-ui,sans-serif;
+         -webkit-backdrop-filter:blur(16px) saturate(1.4); backdrop-filter:blur(16px) saturate(1.4);
+         box-shadow:0 10px 30px rgba(8,16,34,.35); border:1px solid rgba(255,255,255,.14);
+         transform:translateY(calc(-100% - 24px)); opacity:0;
+         transition:transform .45s cubic-bezier(.2,.8,.2,1), opacity .3s ease;}
+    #mtoast.show{transform:none; opacity:1;}
+    #mtoast svg{flex:0 0 auto; width:22px; height:22px; color:#9fc6ee;}
+    #mtoast span{flex:1 1 auto;}
+    #mtoast button{flex:0 0 auto; width:36px; height:36px; border:0; background:none; color:#cfe0f0;
+         font-size:20px; line-height:1; cursor:pointer; border-radius:10px;}
+  }
 </style>
 </head>
 <body>
@@ -921,6 +938,21 @@
   </div>
 </div>
 <script>window.__mob=window.matchMedia('(max-width:760px)');</script>
+<script>(function(){
+  if(!window.__mob.matches) return;
+  try{ if(sessionStorage.getItem('mtoast')) return; sessionStorage.setItem('mtoast','1'); }catch(e){}
+  function mk(){
+    var t=document.createElement('div'); t.id='mtoast'; t.setAttribute('role','status');
+    t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/></svg>'
+      +'<span>Для полного погружения откройте сайт на компьютере</span><button type="button" aria-label="Закрыть">&#x2715;</button>';
+    document.body.appendChild(t);
+    var hide=function(){ t.classList.remove('show'); setTimeout(function(){ t.remove(); },500); };
+    t.querySelector('button').addEventListener('click', hide);
+    var l=document.getElementById('loader'), wait=(l&&getComputedStyle(l).display!=='none')?3400:700;
+    setTimeout(function(){ t.classList.add('show'); setTimeout(hide, 7000); }, wait);
+  }
+  if(document.readyState==='loading') addEventListener('DOMContentLoaded', mk); else mk();
+})();</script>
 <script>(function(){var l=document.getElementById('loader');if(!l)return;
   var MIN=3000, start=Date.now();
   function hide(){l.classList.add('hide');setTimeout(function(){l.style.display='none';},700);}
